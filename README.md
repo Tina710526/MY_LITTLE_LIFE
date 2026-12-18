@@ -1,4 +1,4 @@
-# MY LITTLE LIFE｜第四階段 AI API
+# MY LITTLE LIFE｜
 
 ## 部署架構
 GitHub Pages（前端） → Render（FastAPI 後端） → Gemini API
