@@ -15,8 +15,51 @@ for(let y=5;y<10;y++){map[y][7]=1;map[y][23]=1}for(let y=14;y<19;y++){map[y][7]=
 BUILDINGS.forEach(b=>{for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)map[y][x]=4});TREES.forEach(([x,y])=>map[y][x]=3);FLOWERS.forEach(([x,y])=>map[y][x]=5);
 const initial=()=>({player:{name:'小星',level:1,exp:0,money:500,energy:100,hunger:100,mood:80,health:100,day:1,hour:8,location:'中央廣場',x:15,y:10,dir:'down',steps:0},inventory:{apple:3,bread:2,flower:2},affinity:{momo:0,mimi:0,anna:0,kai:0,toto:0},quests:[{id:1,title:'認識新鄰居',story:'小鎮居民都很期待認識新朋友。',goal:'和任意一位居民聊聊天。',reward_money:40,reward_exp:20,status:'available',kind:'talk'},{id:2,title:'公園散步',story:'到森林公園走走，收集一點自然靈感。',goal:'探索一次小鎮。',reward_money:30,reward_exp:15,status:'available',kind:'explore'}],log:[{day:1,hour:8,message:'搬進夢想小鎮，展開新的生活。'}],achievements:[],sound:true});
 let S;try{S=Object.assign(initial(),JSON.parse(localStorage.getItem('mll_save')||'{}'));S.player=Object.assign(initial().player,S.player||{});}catch{S=initial()};
+// 新版遊戲資料：保留舊存檔並補齊新欄位
+S.npcMeta = S.npcMeta || {};
+Object.keys(NPCS).forEach(id => {
+  S.npcMeta[id] = Object.assign({
+    interaction_count: 0,
+    conversation_history: [],
+    gift_history: [],
+    unlocked_special_events: []
+  }, S.npcMeta[id] || {});
+});
+
+S.taskHistory = Array.isArray(S.taskHistory) ? S.taskHistory : [];
+S.settings = Object.assign({
+  auto_save: true,
+  sound: true
+}, S.settings || {});
+S.inventoryCapacity = Number(S.inventoryCapacity) || 30;
+S.schemaVersion = '2.0';
 let activeNpc=null,activeBuilding=null,toastTimer=null,questFilter='all',lastFrame=0,frame=0;
-function save(silent=false){localStorage.setItem('mll_save',JSON.stringify(S));if(!silent)toast('🌷 進度已保存！')}
+function save(silent=false){
+  try {
+    S.schemaVersion = '2.0';
+    S.meta = S.meta || {};
+    S.meta.updatedAt = new Date().toISOString();
+    S.meta.saveCount = (S.meta.saveCount || 0) + 1;
+
+    const data = JSON.stringify(S);
+
+    // 舊版存檔：保留既有玩家進度
+    localStorage.setItem('mll_save', data);
+
+    // 新版同步存檔
+    if (window.MLLGameSync) {
+      window.MLLGameSync.save(S);
+    }
+
+    if (!silent) toast('🌷 進度已保存！');
+    return true;
+
+  } catch (error) {
+    console.error('存檔失敗：', error);
+    if (!silent) toast('存檔失敗，請匯出備份！');
+    return false;
+  }
+}
 function log(msg){S.log.unshift({day:S.player.day,hour:S.player.hour,message:msg});S.log=S.log.slice(0,40)}
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 function timePass(h=0){S.player.hour+=h;while(S.player.hour>=24){S.player.hour-=24;S.player.day++;S.player.energy=Math.min(100,S.player.energy+20);S.player.hunger=Math.max(0,S.player.hunger-10);log('新的一天開始了！體力恢復了一些。')}}
