@@ -77,7 +77,34 @@ $('#modalClose').onclick=closeModal;$('#modal').addEventListener('click',e=>{if(
 $('#mainNav').addEventListener('click',()=>{});document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.accept)acceptQuest(Number(t.dataset.accept));if(t.dataset.complete){let q=S.quests.find(q=>q.id===Number(t.dataset.complete));if(q)completeQuest(q.id)}if(t.dataset.eat)eat(t.dataset.eat);if(t.dataset.resident){goto('town');let id=t.dataset.resident;S.player.x=NPCS[id].x+(NPCS[id].x<15?1:-1);S.player.y=NPCS[id].y;locate();draw();openNpc(id)}if(t.dataset.eventChoice)chooseEvent(Number(t.dataset.eventChoice))});
 $('#generateQuestBtn').onclick=generateQuest;$('#advisorBtn').onclick=askAdvisor;$('#eventBtn').onclick=newEvent;$$('.quest-tabs button').forEach(b=>b.onclick=()=>{$$('.quest-tabs button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');questFilter=b.dataset.filter;renderQuests()});$('#nameSave').onclick=()=>{S.player.name=$('#nameInput').value.trim()||'小星';refreshAll();save(true);toast('暱稱更新完成！')};$('#soundToggle').onclick=()=>{S.sound=!S.sound;$('#soundToggle').textContent=S.sound?'🔊':'🔇';toast(S.sound?'語音效果已開啟':'語音效果已關閉');save(true)};
 function saveFile(){save(true);let blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my_little_life_save.json';a.click();URL.revokeObjectURL(a.href)}$('#saveBtn').onclick=()=>save();$('#saveBtn2').onclick=()=>save();$('#exportSave').onclick=saveFile;$('#importSave').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!data.player||!data.inventory||!data.quests)throw Error();S=Object.assign(initial(),data);refreshAll();save(true);toast('存檔匯入成功！')}catch{toast('存檔格式不正確，無法匯入。')}};r.readAsText(f)};$('#resetGame').onclick=()=>{if(confirm('確定重新開始？目前瀏覽器存檔將被覆蓋。')){S=initial();refreshAll();save(true);goto('home');toast('已開始新的小鎮生活。')}};
-$('#checkApi').onclick=async()=>{try{if(MLL_API_BASE.includes('YOUR-BACKEND'))throw Error('尚未設定 Render 後端網址');let r=await fetch(`${MLL_API_BASE}/health`);if(!r.ok)throw Error('後端回應異常');let d=await r.json();$('#apiStatus').textContent=`連線成功：${d.service}（${d.model}）`}catch(e){$('#apiStatus').textContent=`尚未連線：${e.message}`}};
+$('#checkApi').onclick = async () => {
+  const status = $('#apiStatus');
+  status.textContent = '正在檢查 AI 連線…';
+
+  try {
+    const response = await fetch(
+      `${MLL_API_BASE}/health`,
+      { cache: 'no-store' }
+    );
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (!data.ok) {
+      throw new Error('後端回應異常');
+    }
+
+    status.textContent =
+      `✅ 連線成功：${data.service}（${data.model}）`;
+
+  } catch (error) {
+    status.textContent =
+      `❌ 連線失敗：${error.message}`;
+  }
+};
 document.addEventListener('keydown',e=>{if(!$('#modal').classList.contains('hidden')){if(e.key==='Escape')closeModal();return}let k=e.key.toLowerCase(),d={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'}[k];if(d){e.preventDefault();move(d)}if(k==='e'||k===' '){e.preventDefault();interact()}});
 renderStats();refreshAll();$('#soundToggle').textContent=S.sound?'🔊':'🔇';requestAnimationFrame(animate);setInterval(()=>save(true),15000);
 })();
