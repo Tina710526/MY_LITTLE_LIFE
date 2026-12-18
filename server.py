@@ -46,22 +46,70 @@ def safe_int(value, default=0, low=0, high=100000):
     except (TypeError, ValueError):
         return default
 
+
 def ask_ai(prompt: str, json_mode: bool = False):
-    config = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.85,
-        response_mime_type="application/json" if json_mode else "text/plain")
-    response = client.models.generate_content(model=MODEL_NAME, contents=prompt, config=config)
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_PROMPT,
+        temperature=0.85,
+        response_mime_type="application/json" if json_mode else "text/plain"
+    )
+
+    # 最多呼叫 3 次：第一次 + 2 次重試
+    max_attempts = 3
+    response = None
+
+    for attempt in range(max_attempts):
+        try:
+            response = client.models.generate_content(
+                model=MODEL_NAME,
+                contents=prompt,
+                config=config
+            )
+            break
+
+        except Exception as exc:
+            error_text = str(exc).upper()
+
+            # 只針對暫時性伺服器忙碌錯誤重試
+            retryable = (
+                "503" in error_text
+                or "UNAVAILABLE" in error_text
+                or "502" in error_text
+                or "504" in error_text
+            )
+
+            if not retryable or attempt == max_attempts - 1:
+                raise
+
+            wait_seconds = 2 if attempt == 0 else 5
+
+            print(
+                f"Gemini 暫時無法回應，"
+                f"{wait_seconds} 秒後進行第 {attempt + 2} 次嘗試。"
+            )
+
+            time.sleep(wait_seconds)
+
     content = (response.text or "").strip()
+
     if not content:
         raise RuntimeError("AI 回傳空白內容")
+
     if not json_mode:
         return content
+
     try:
         return json.loads(content)
+
     except json.JSONDecodeError:
-        start, end = content.find("{"), content.rfind("}")
+        start = content.find("{")
+        end = content.rfind("}")
+
         if start >= 0 and end > start:
             return json.loads(content[start:end + 1])
+
         raise RuntimeError("AI 回傳格式不是有效 JSON")
+
 
 def make_prompt(action: str, c: dict):
     if action == "npc_chat":
