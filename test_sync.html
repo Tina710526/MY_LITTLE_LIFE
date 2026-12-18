@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>MY LITTLE LIFE｜存檔系統測試</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 28px 16px;
+    background: #fff8f0;
+    color: #604c43;
+    font-family: "Noto Sans TC", sans-serif;
+}
+
+.container {
+    max-width: 760px;
+    margin: auto;
+}
+
+h1 {
+    color: #d58ca5;
+    text-align: center;
+}
+
+.subtitle {
+    text-align: center;
+    color: #a68b82;
+}
+
+.panel {
+    background: white;
+    border: 1px solid #f0dfd6;
+    border-radius: 18px;
+    padding: 20px;
+    margin: 18px 0;
+    box-shadow: 0 4px 14px #b99c8a12;
+}
+
+.info {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.item {
+    background: #fff5f4;
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.item small {
+    display: block;
+    color: #a68b82;
+    margin-bottom: 6px;
+}
+
+.item strong {
+    font-size: 21px;
+    color: #cf829e;
+}
+
+button {
+    border: 0;
+    border-radius: 12px;
+    background: #e7a6b9;
+    color: white;
+    padding: 12px 16px;
+    margin: 5px 4px 5px 0;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+button:hover {
+    background: #d78da6;
+}
+
+button.secondary {
+    background: #a9b9a0;
+}
+
+button.light {
+    background: #d6b79e;
+}
+
+#log {
+    background: #fff9f5;
+    border-radius: 12px;
+    padding: 14px;
+    min-height: 100px;
+    white-space: pre-wrap;
+    line-height: 1.8;
+    font-size: 13px;
+}
+
+.status {
+    color: #7b9d76;
+    font-weight: bold;
+}
+
+@media(max-width:480px) {
+    .info {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🌷 MY LITTLE LIFE</h1>
+    <p class="subtitle">網站資料串接與存檔測試</p>
+
+    <section class="panel">
+        <h3>👤 玩家資料</h3>
+
+        <div class="info">
+            <div class="item">
+                <small>玩家名稱</small>
+                <strong id="playerName">讀取中</strong>
+            </div>
+
+            <div class="item">
+                <small>等級</small>
+                <strong id="playerLevel">-</strong>
+            </div>
+
+            <div class="item">
+                <small>生活幣</small>
+                <strong id="playerMoney">-</strong>
+            </div>
+
+            <div class="item">
+                <small>居民數量</small>
+                <strong id="npcCount">-</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h3>🌷 居民資料</h3>
+        <div id="npcList">等待載入...</div>
+    </section>
+
+    <section class="panel">
+        <h3>💾 存檔功能測試</h3>
+
+        <button onclick="testSave()">測試保存</button>
+        <button onclick="testReload()" class="secondary">重新讀取存檔</button>
+        <button onclick="testExport()" class="light">匯出玩家存檔</button>
+
+        <p id="saveStatus" class="status">等待測試...</p>
+    </section>
+
+    <section class="panel">
+        <h3>🧪 測試操作紀錄</h3>
+        <div id="log">網站測試頁面已準備完成。</div>
+    </section>
+
+</div>
+
+<script src="./assets/js/game_sync.js"></script>
+
+<script>
+
+const logBox = document.getElementById("log");
+
+function log(message) {
+    logBox.textContent += "\n" + message;
+}
+
+function displayGameData(data) {
+
+    if (!data) return;
+
+    document.getElementById("playerName").textContent =
+        data.player?.name || "小星";
+
+    document.getElementById("playerLevel").textContent =
+        data.player?.level ?? 1;
+
+    document.getElementById("playerMoney").textContent =
+        data.player?.money ?? 0;
+
+    const npcs = data.npcs || {};
+
+    document.getElementById("npcCount").textContent =
+        Object.keys(npcs).length;
+
+    const npcList = document.getElementById("npcList");
+
+    npcList.innerHTML = "";
+
+    Object.entries(npcs).forEach(([id, npc]) => {
+
+        const row = document.createElement("p");
+
+        row.textContent =
+            "🌸 " + (npc.name || id) +
+            "｜好感度：" + (npc.affection ?? 0);
+
+        npcList.appendChild(row);
+    });
+}
+
+
+// ----------------------------------------------------------
+// 初始載入
+// ----------------------------------------------------------
+
+async function startTest() {
+
+    log("正在讀取遊戲資料...");
+
+    const result = await MLLGameSync.load();
+
+    if (!result.success) {
+
+        document.getElementById("saveStatus").textContent =
+            "載入失敗：" + result.error;
+
+        log("❌ 載入失敗：" + result.error);
+
+        return;
+    }
+
+    displayGameData(result.data);
+
+    log("✅ 載入成功");
+    log("資料來源：" + result.source);
+    log("玩家：" + result.data.player.name);
+
+    document.getElementById("saveStatus").textContent =
+        "✅ 遊戲資料載入成功";
+}
+
+
+// ----------------------------------------------------------
+// 保存測試
+// ----------------------------------------------------------
+
+function testSave() {
+
+    if (!MLLGameSync.data) {
+        log("❌ 尚未載入遊戲資料");
+        return;
+    }
+
+    const oldMoney = Number(
+        MLLGameSync.get("player.money", 0)
+    );
+
+    const testMoney = oldMoney + 10;
+
+    const success = MLLGameSync.update(
+        "player.money",
+        testMoney
+    );
+
+    if (!success) {
+        log("❌ 保存失敗");
+        return;
+    }
+
+    displayGameData(MLLGameSync.data);
+
+    log("✅ 保存成功");
+    log("原本生活幣：" + oldMoney);
+    log("測試後生活幣：" + testMoney);
+
+    document.getElementById("saveStatus").textContent =
+        "✅ 已保存至瀏覽器 localStorage";
+}
+
+
+// ----------------------------------------------------------
+// 重新讀取測試
+// ----------------------------------------------------------
+
+async function testReload() {
+
+    const result = await MLLGameSync.load();
+
+    if (!result.success) {
+        log("❌ 重新讀取失敗");
+        return;
+    }
+
+    displayGameData(result.data);
+
+    log("✅ 已重新讀取存檔");
+    log("目前生活幣：" + result.data.player.money);
+
+    document.getElementById("saveStatus").textContent =
+        "✅ 存檔重新讀取成功";
+}
+
+
+// ----------------------------------------------------------
+// 匯出測試
+// ----------------------------------------------------------
+
+function testExport() {
+
+    const success = MLLGameSync.exportSave();
+
+    if (success) {
+        log("✅ 已觸發玩家存檔 JSON 匯出");
+        document.getElementById("saveStatus").textContent =
+            "✅ 匯出功能已執行";
+    } else {
+        log("❌ 匯出失敗");
+    }
+}
+
+startTest();
+
+</script>
+
+</body>
+</html>
