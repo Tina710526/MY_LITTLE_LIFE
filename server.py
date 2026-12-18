@@ -110,6 +110,7 @@ def ai_endpoint(payload: AIRequest, request: Request):
             data["score"] = safe_int(data.get("score",0),0,0,100)
         return {"ok": True, "action": payload.action, "data": data, "fallback": False}
     except Exception as exc:
+        traceback.print_exc()
         message = str(exc)
         status = 429 if "429" in message or "RESOURCE_EXHAUSTED" in message.upper() else 503
         safe_message = "AI 使用額度暫時不足，請稍後再試。" if status == 429 else "AI 暫時無法回應，請稍後再試。"
