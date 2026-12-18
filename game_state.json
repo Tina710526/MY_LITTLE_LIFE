@@ -1,0 +1,390 @@
+{
+  "schema_version": "1.0.0",
+  "game_name": "MY LITTLE LIFE",
+  "exported_at": "2026-12-18T15:01:03.868664",
+  "player": {
+    "id": "player_001",
+    "name": "小星",
+    "level": 1,
+    "exp": 65,
+    "next_exp": 100,
+    "money": 630,
+    "stats": {
+      "energy": 90,
+      "mood": 100,
+      "hunger": 100,
+      "health": 100
+    },
+    "appearance": {
+      "hair": "default",
+      "outfit": "default",
+      "accessory": null
+    },
+    "position": {
+      "map": "town_square",
+      "x": 400,
+      "y": 300,
+      "direction": "down"
+    }
+  },
+  "npcs": {
+    "momo": {
+      "name": "毛毛",
+      "type": "bear",
+      "affection": 28,
+      "interaction_count": 4,
+      "unlocked": true,
+      "conversation_history": [
+        {
+          "dialogue": "今天和毛毛一起喝蜂蜜茶！",
+          "time": "2026-12-18T14:38:34"
+        },
+        {
+          "dialogue": "嗨呀，小星！很高興見到你唷～今天過得怎麼樣呀？毛毛剛烤好香噴噴的蜂蜜餅乾，要不要一起來吃吃看呀？希望你今天也有個美好的一天！✨🐻",
+          "time": "2026-12-18T14:40:59"
+        },
+        {
+          "dialogue": "特殊事件解鎖測試",
+          "time": "2026-12-18T14:43:18"
+        },
+        {
+          "dialogue": "謝謝你送來香噴噴的麵包！",
+          "time": "2026-12-18T14:54:36"
+        }
+      ],
+      "personality": "熱情、善良、喜歡幫助別人",
+      "likes": [
+        "蜂蜜茶",
+        "幫助居民",
+        "甜點"
+      ],
+      "dislikes": [
+        "浪費食物",
+        "欺負小動物"
+      ],
+      "unlocked_special_events": [
+        "momo_20"
+      ],
+      "completed_special_events": [
+        "momo_20"
+      ],
+      "daily_interactions": {
+        "2026-12-18": 1
+      },
+      "daily_gifts": {
+        "2026-12-18": 1
+      },
+      "gift_history": [
+        {
+          "date": "2026-12-18",
+          "npc_id": "momo",
+          "npc_name": "毛毛",
+          "item_id": "bread",
+          "item_name": "麵包",
+          "liked": true,
+          "affection_gain": 8,
+          "time": "14:54:36"
+        }
+      ]
+    },
+    "mimi": {
+      "name": "咪咪",
+      "type": "cat",
+      "affection": 0,
+      "interaction_count": 0,
+      "unlocked": true,
+      "conversation_history": [],
+      "personality": "有點傲嬌、喜歡甜點、其實很溫柔",
+      "likes": [
+        "蛋糕",
+        "布丁",
+        "可愛小物"
+      ],
+      "dislikes": [
+        "弄髒環境",
+        "吵鬧"
+      ],
+      "unlocked_special_events": [],
+      "completed_special_events": [],
+      "daily_interactions": {},
+      "daily_gifts": {},
+      "gift_history": []
+    },
+    "anna": {
+      "name": "安娜",
+      "type": "human",
+      "affection": 0,
+      "interaction_count": 0,
+      "unlocked": true,
+      "conversation_history": [],
+      "personality": "溫柔、細心、喜歡旅行與規劃",
+      "likes": [
+        "旅行",
+        "明信片",
+        "閱讀"
+      ],
+      "dislikes": [
+        "沒有計畫的浪費",
+        "失約"
+      ],
+      "unlocked_special_events": [],
+      "completed_special_events": [],
+      "daily_interactions": {},
+      "daily_gifts": {},
+      "gift_history": []
+    },
+    "kai": {
+      "name": "凱",
+      "type": "human",
+      "affection": 0,
+      "interaction_count": 0,
+      "unlocked": true,
+      "conversation_history": [],
+      "personality": "認真、熱愛料理、可靠又幽默",
+      "likes": [
+        "料理",
+        "新食譜",
+        "分享美食"
+      ],
+      "dislikes": [
+        "浪費食材",
+        "不注意安全"
+      ],
+      "unlocked_special_events": [],
+      "completed_special_events": [],
+      "daily_interactions": {},
+      "daily_gifts": {},
+      "gift_history": []
+    },
+    "toto": {
+      "name": "兔兔",
+      "type": "rabbit",
+      "affection": 0,
+      "interaction_count": 0,
+      "unlocked": true,
+      "conversation_history": [],
+      "personality": "害羞、溫柔、喜歡花草",
+      "likes": [
+        "花朵",
+        "園藝",
+        "安靜散步"
+      ],
+      "dislikes": [
+        "大聲喧鬧",
+        "踩踏花草"
+      ],
+      "unlocked_special_events": [],
+      "completed_special_events": [],
+      "daily_interactions": {},
+      "daily_gifts": {},
+      "gift_history": []
+    }
+  },
+  "tasks": {
+    "active": [],
+    "completed": [
+      {
+        "title": "溫暖的晨光早餐",
+        "story": "親手製作一份簡單的早餐。",
+        "goal": "完成早餐並整理餐桌。",
+        "steps": [
+          "準備吐司和雞蛋",
+          "製作早餐",
+          "整理餐桌"
+        ],
+        "knowledge": "早餐應注意營養均衡。",
+        "reward_money": 50,
+        "reward_exp": 20,
+        "difficulty": "初級",
+        "id": "task_46e7e4de",
+        "status": "completed",
+        "created_at": "2026-12-18T14:38:34",
+        "score": 90,
+        "player_action": "我用吐司和雞蛋做了早餐，也整理了餐桌。",
+        "evaluation": {
+          "score": 90,
+          "passed": true,
+          "feedback": "做得非常好！",
+          "strengths": [
+            "完成早餐",
+            "整理環境"
+          ]
+        },
+        "completed_at": "2026-12-18T14:38:34"
+      }
+    ],
+    "available": []
+  },
+  "inventory": {
+    "capacity": 30,
+    "items": [
+      {
+        "id": "bread",
+        "name": "吐司",
+        "category": "food",
+        "quantity": 1,
+        "description": "簡單又方便的早餐食材。",
+        "effect": {
+          "hunger": 15
+        }
+      },
+      {
+        "id": "egg",
+        "name": "雞蛋",
+        "category": "food",
+        "quantity": 2,
+        "description": "營養豐富的日常食材。",
+        "effect": {
+          "hunger": 20
+        }
+      },
+      {
+        "id": "milk",
+        "name": "牛奶",
+        "category": "food",
+        "quantity": 1,
+        "description": "新鮮牛奶。",
+        "effect": {
+          "hunger": 10
+        }
+      }
+    ]
+  },
+  "world": {
+    "current_map": "town_square",
+    "unlocked_maps": [
+      "town_square",
+      "residential_area"
+    ],
+    "game_day": 1,
+    "game_time": "08:00",
+    "weather": "sunny",
+    "visited_maps": [
+      "town_square"
+    ]
+  },
+  "events": {
+    "history": [
+      {
+        "id": "event_53c48fdb",
+        "event": {
+          "event_name": "廣場上的神祕禮物盒"
+        },
+        "choice": "交給警衛叔叔",
+        "time": "2026-12-18T14:38:34"
+      },
+      {
+        "id": "momo_20",
+        "npc_id": "momo",
+        "npc_name": "毛毛",
+        "title": "毛毛的蜂蜜茶邀請",
+        "required_affection": 20,
+        "unlocked_at": "2026-12-18T14:43:18",
+        "completed": true,
+        "completed_at": "2026-12-18T14:43:18"
+      }
+    ],
+    "choices": [
+      {
+        "event_id": "event_53c48fdb",
+        "choice": "交給警衛叔叔"
+      }
+    ],
+    "completed": [
+      {
+        "id": "momo_20",
+        "npc_id": "momo",
+        "npc_name": "毛毛",
+        "title": "毛毛的蜂蜜茶邀請",
+        "action": "share",
+        "reward_money": 30,
+        "reward_exp": 15,
+        "completed_at": "2026-12-18T14:43:18"
+      }
+    ],
+    "daily_records": [
+      {
+        "date": "2026-12-18",
+        "npc_id": "momo",
+        "npc_name": "毛毛",
+        "activity": "送禮",
+        "detail": "🍞 麵包",
+        "time": "14:54:36"
+      }
+    ],
+    "friendship_diary": [
+      {
+        "date": "2026-12-18",
+        "npc_id": "momo",
+        "npc_name": "毛毛",
+        "item_id": "bread",
+        "item_name": "麵包",
+        "liked": true,
+        "affection_gain": 8,
+        "time": "14:54:36"
+      }
+    ]
+  },
+  "achievements": [],
+  "settings": {
+    "sound": true,
+    "music": true,
+    "auto_save": true,
+    "text_speed": "normal"
+  },
+  "meta": {
+    "created_at": "2026-12-18T14:38:10",
+    "updated_at": "2026-12-18T14:54:36",
+    "total_play_time": 0,
+    "save_count": 4
+  },
+  "friendship_diary": {
+    "events": [
+      {
+        "date": "2026-12-18",
+        "npc_id": "momo",
+        "npc_name": "毛毛",
+        "item_id": "bread",
+        "item_name": "麵包",
+        "liked": true,
+        "affection_gain": 8,
+        "time": "14:54:36"
+      }
+    ],
+    "gifts": [
+      {
+        "date": "2026-12-18",
+        "npc_id": "momo",
+        "npc_name": "毛毛",
+        "item_id": "bread",
+        "item_name": "麵包",
+        "liked": true,
+        "affection_gain": 8,
+        "time": "14:54:36"
+      }
+    ]
+  },
+  "daily_activity": [
+    {
+      "date": "2026-12-18",
+      "npc_id": "momo",
+      "npc_name": "毛毛",
+      "activity": "送禮",
+      "detail": "🍞 麵包",
+      "time": "14:54:36"
+    }
+  ],
+  "summary": {
+    "player_name": "小星",
+    "player_level": 1,
+    "player_money": 630,
+    "npc_count": 5,
+    "completed_task_count": 1,
+    "active_task_count": 0,
+    "available_task_count": 0,
+    "completed_event_count": 1,
+    "friendship_event_count": 1,
+    "gift_record_count": 1,
+    "daily_interaction_count": 1
+  }
+}
