@@ -80,11 +80,138 @@ function giveGift(item){let id=activeNpc;if(!id||!S.inventory[item])return;S.inv
 function openBuilding(b){activeBuilding=b;if(b.kind==='shop'){openModal(`<h2>🏪 陽光商店</h2><p class="muted">歡迎光臨！今天想帶什麼回家？</p><div class="dialog-options">${Object.entries(ITEMS).map(([id,it])=>`<button data-buy="${id}">${it.emoji} ${it.name}　$${it.price}</button>`).join('')}</div>`)}else{openModal(`<div class="big-avatar">${b.emoji}</div><h2>${b.name}</h2><p>${b.kind==='cafe'?'坐下來喝杯咖啡，讓自己放鬆一下吧。':b.kind==='home'?'歡迎回家！好好休息，補充能量。':'花園裡有好多漂亮的花朵。'}</p><div class="dialog-options">${b.kind==='garden'?'<button data-action="explore">🌼 在花園探索</button>':'<button data-action="rest">🛏️ 休息兩小時</button>'}${b.kind==='cafe'?'<button data-action="work">💼 在咖啡廳打工</button>':''}</div>`)} }
 function buy(id){let it=ITEMS[id];if(S.player.money<it.price){toast('生活幣不足！');return}S.player.money-=it.price;S.inventory[id]=(S.inventory[id]||0)+1;timePass(1);log(`購買${it.name}`);toast(`🛍️ 購買${it.name}成功！`);closeModal();refreshAll();save(true)}
 function action(type){let p=S.player;if(type==='rest'){status(35,-5,10,5);timePass(2);log('休息了兩小時，恢復精神。');toast('🛏️ 休息完成！')}if(type==='work'){if(p.energy<15){toast('體力不足，先休息一下吧！');return}let reward=60+Math.floor(Math.random()*41);p.money+=reward;p.exp+=10;status(-15,-10,-5,0);timePass(2);log(`打工賺取 ${reward} 生活幣。`);toast(`💰 打工完成，獲得 ${reward} 生活幣！`);levelUp()}if(type==='explore'){if(p.energy<10){toast('體力不足，無法探索。');return}let events=[['撿到了蘋果！','apple',1],['發現一朵小雛菊！','flower',1],['找到一個小錢包！',null,50],['今天沒有特別的發現。',null,0]],e=events[Math.floor(Math.random()*events.length)];if(e[1])S.inventory[e[1]]=(S.inventory[e[1]]||0)+e[2];else p.money+=e[2];status(-10,-8,5,0);timePass(1);log('在小鎮探索：'+e[0]);toast('🌳 '+e[0]);updateQuestProgress('explore')}refreshAll();closeModal();save(true)}
-function updateQuestProgress(kind){let q=S.quests.find(q=>q.kind===kind&&q.status==='active');if(q){q.progress=1;q.status='completed';S.player.money+=q.reward_money;S.player.exp+=q.reward_exp;levelUp();log(`完成任務：${q.title}`);toast(`🎉 任務完成！獲得 ${q.reward_money} 生活幣`)} }
+
+function updateQuestProgress(kind) {
+  const q = S.quests.find(
+    q => q.kind === kind && q.status === 'active'
+  );
+
+  if (!q) return;
+
+  q.progress = 1;
+
+  award(q, 'auto');
+
+  refreshAll();
+  save(true);
+}
+
 function acceptQuest(id){let q=S.quests.find(q=>q.id===id);if(q&&q.status==='available'){q.status='active';toast('已接取任務！');refreshAll();save(true)}}
-function completeQuest(id){let q=S.quests.find(q=>q.id===id);if(!q||q.status!=='active')return;let actionText=prompt('簡單描述你完成任務的方式（可直接輸入「我已完成」）：','我已完成任務目標');if(actionText===null)return;finishQuest(q,actionText)}
-async function finishQuest(q,actionText){let feedback='做得很好！願意踏出第一步就是很棒的開始。';try{let r=await MLL_AI.evaluateTask(q,actionText,S.player.level);feedback=r.feedback||feedback;openModal(`<h2>🌟 AI 任務評價</h2><div class="date-pill">${r.score??'—'} 分</div><p>${feedback}</p><p><b>生活知識：</b>${r.knowledge||'持續練習生活規劃。'}</p><p>${r.next_step||''}</p><button class="primary-btn full" id="awardQuest">領取任務獎勵</button>`);$('#awardQuest').onclick=()=>award(q)}catch(e){toast('AI 評價暫時無法連線，仍可領取任務獎勵。');openModal(`<h2>任務完成了嗎？</h2><p>${feedback}</p><button class="primary-btn full" id="awardQuest">領取任務獎勵</button>`);$('#awardQuest').onclick=()=>award(q)}}
-function award(q){q.status='completed';S.player.money+=q.reward_money;S.player.exp+=q.reward_exp;levelUp();log(`完成任務：${q.title}`);closeModal();refreshAll();save(true);toast('🎉 獎勵已放進你的生活帳戶！')}
+
+function completeQuest(id) {
+  const q = S.quests.find(q => q.id === id);
+  if (!q || q.status !== 'active' || q._evaluating) return;
+
+  openModal(`
+    <div class="big-avatar">🌷</div>
+    <h2>準備完成這項任務了嗎？</h2>
+    <p>${esc(q.title)}</p>
+    <p class="muted">${esc(q.goal || q.story || '完成今天的小挑戰。')}</p>
+    <div class="dialog-options">
+      <button class="primary-btn full" id="confirmQuestDone">
+        ✨ 我已完成任務
+      </button>
+      <button class="soft-btn full" id="cancelQuestDone">
+        再努力一下
+      </button>
+    </div>
+  `);
+
+  $('#confirmQuestDone').onclick = () => {
+    finishQuest(q, `我已完成任務：${q.goal || q.title}`);
+  };
+
+  $('#cancelQuestDone').onclick = closeModal;
+}
+
+async function finishQuest(q, actionText) {
+  if (!q || q.status !== 'active' || q._evaluating) return;
+
+  q._evaluating = true;
+
+  let result = {
+    score: 80,
+    feedback: '做得很好！願意踏出第一步就是很棒的開始。',
+    knowledge: q.knowledge || '持續練習生活規劃。',
+    next_step: '繼續完成下一個生活挑戰。'
+  };
+
+  try {
+    const r = await MLL_AI.evaluateTask(
+      q,
+      actionText,
+      S.player.level
+    );
+
+    result = {
+      score: r.score ?? 80,
+      feedback: r.feedback || result.feedback,
+      knowledge: r.knowledge || result.knowledge,
+      next_step: r.next_step || result.next_step
+    };
+
+  } catch (error) {
+    console.warn('AI 任務評價暫時無法使用：', error);
+    toast('AI 評價暫時無法連線，仍可領取獎勵。');
+  }
+
+  q._evaluating = false;
+
+  openModal(`
+    <div class="big-avatar">🌟</div>
+    <h2>任務評價完成！</h2>
+    <div class="date-pill">${esc(result.score)} 分</div>
+    <p>${esc(result.feedback)}</p>
+    <p><b>📚 生活知識</b></p>
+    <p>${esc(result.knowledge)}</p>
+    <p>${esc(result.next_step)}</p>
+    <div class="reward">
+      獎勵：◈ ${q.reward_money}　
+      ✦ ${q.reward_exp} EXP
+    </div>
+    <button class="primary-btn full" id="awardQuest">
+      🎁 領取任務獎勵
+    </button>
+  `);
+
+  $('#awardQuest').onclick = () => award(q);
+}
+
+function award(q, source = 'manual') {
+  if (!q || q.status === 'completed' || q.rewardClaimed) return;
+
+  q.status = 'completed';
+  q.rewardClaimed = true;
+  q.completedAt = new Date().toISOString();
+  q.completionSource = source;
+
+  S.player.money += Number(q.reward_money) || 0;
+  S.player.exp += Number(q.reward_exp) || 0;
+
+  levelUp();
+
+  S.taskHistory = Array.isArray(S.taskHistory)
+    ? S.taskHistory
+    : [];
+
+  S.taskHistory.unshift({
+    id: q.id,
+    title: q.title,
+    completedAt: q.completedAt,
+    reward_money: q.reward_money,
+    reward_exp: q.reward_exp,
+    source
+  });
+
+  log(`完成任務：${q.title}`);
+
+  closeModal();
+  refreshAll();
+  save(true);
+
+  toast('🎉 任務完成！獎勵已放進你的生活帳戶！');
+}
+
 async function generateQuest(){let btn=$('#generateQuestBtn');btn.disabled=true;btn.textContent='AI 正在想任務…';try{let q=await MLL_AI.generateTask(S.player);S.quests.push({id:Date.now(),title:q.title||'生活小挑戰',story:q.story||'',goal:q.goal||'完成一項生活挑戰',reward_money:Math.min(100,Number(q.reward_money)||20),reward_exp:Math.min(100,Number(q.reward_exp)||10),status:'available',steps:q.steps||[],knowledge:q.knowledge||'',kind:'ai'});log('AI 為你準備了一項新任務。');toast('✨ AI 新任務已加入日誌！')}catch(e){S.quests.push({id:Date.now(),title:'整理今日待辦',story:'給自己一點時間，把生活整理得更舒服。',goal:'列出三件今天想完成的小事。',reward_money:20,reward_exp:10,status:'available',kind:'ai'});toast('AI 暫時無法連線，已提供備用任務。')}btn.disabled=false;btn.textContent='✨ AI 生成任務';renderQuests();save(true)}
 async function askAdvisor(){let btn=$('#advisorBtn'),budget=Math.max(0,Number($('#advisorBudget').value)||0),situation=$('#advisorSituation').value;btn.disabled=true;btn.textContent='AI 正在整理…';$('#advisorResult').innerHTML='<p>🌷 正在為你整理生活建議，請稍等一下…</p>';try{let r=await MLL_AI.lifeAdvisor({money:S.player.money,budget,situation,plans:[]});$('#advisorResult').innerHTML=`<h3>🌼 今日生活建議</h3><p>${r.analysis||''}</p><ul>${(r.suggestions||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p><b>預算安排</b></p><p>必要支出 ${r.budget_plan?.necessary??0}｜儲蓄 ${r.budget_plan?.saving??0}｜娛樂 ${r.budget_plan?.entertainment??0}</p><p>${r.warning||''}</p><div class="letter">${r.message||'慢慢規劃，也能過得很精彩！'}</div>`}catch(e){$('#advisorResult').innerHTML=`<h3>🌷 生活小提醒</h3><p>先安排必要支出，再預留一點儲蓄，最後才規劃娛樂預算。</p><p class="muted">${esc(e.message)}</p>`}btn.disabled=false;btn.textContent='請 AI 幫我規劃'}
 async function newEvent(){let btn=$('#eventBtn');btn.disabled=true;btn.textContent='正在尋找奇遇…';try{let e=await MLL_AI.randomEvent(S.player.location,S.player.level);$('#eventResult').innerHTML=`<div class="big-avatar">🎐</div><h2>${esc(e.event_name||'小鎮奇遇')}</h2><p>${esc(e.description||'今天遇見一件有趣的事。')}</p><div>${(e.choices||[]).map((c,i)=>`<button class="event-choice" data-event-choice="${i}">${esc(c.text)}</button>`).join('')}</div><p class="muted">${esc(e.knowledge||'')}</p>`;$('#eventResult').dataset.event=JSON.stringify(e)}catch(err){let e={event_name:'公園裡的小驚喜',description:'你在散步時發現一位居民正在整理花圃。',choices:[{text:'幫忙澆花',result:'居民送你一朵小雛菊！',mood_change:8},{text:'在旁邊欣賞',result:'欣賞花朵讓心情放鬆了。',mood_change:5}],knowledge:'照顧植物需要穩定且適量的水分。'};$('#eventResult').innerHTML=`<h2>🌼 ${e.event_name}</h2><p>${e.description}</p>${e.choices.map((c,i)=>`<button class="event-choice" data-event-choice="${i}">${c.text}</button>`).join('')}<p class="muted">${e.knowledge}</p>`;$('#eventResult').dataset.event=JSON.stringify(e);toast('AI 暫時無法連線，出現一個小鎮備用事件。')}btn.disabled=false;btn.textContent='✨ 尋找新奇遇'}
