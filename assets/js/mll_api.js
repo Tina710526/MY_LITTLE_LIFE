@@ -1,7 +1,12 @@
 /* AI API bridge. Set MLL_API_BASE after deploying the FastAPI service. Never put API keys here. */
 const MLL_API_BASE = "https://YOUR-BACKEND.onrender.com";
 async function mllCallAI(action, context = {}) {
-  if (MLL_API_BASE.includes("YOUR-BACKEND")) throw new Error("AI 後端尚未部署：請先在 assets/js/mll_api.js 設定 Render 網址。");
+  if (
+    MLL_API_BASE.includes("YOUR-BACKEND") ||
+    MLL_API_BASE.includes("YOUR_BACKEND")
+) {
+    throw new Error("AI 後端尚未部署，請設定 Render 網址。");
+}
   const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 30000);
   try {
     const response = await fetch(`${MLL_API_BASE}/api/ai`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,context}),signal:controller.signal});
