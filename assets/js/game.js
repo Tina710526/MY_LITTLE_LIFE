@@ -140,9 +140,16 @@ function getNpcMeta(id) {
       conversation_history: [],
       gift_history: [],
       unlocked_special_events: [],
+      claimed_special_events: [],
       last_interaction_day: 0
     };
   }
+
+  S.npcMeta[id].claimed_special_events =
+    S.npcMeta[id].claimed_special_events || [];
+
+  S.npcMeta[id].unlocked_special_events =
+    S.npcMeta[id].unlocked_special_events || [];
 
   return S.npcMeta[id];
 }
@@ -166,14 +173,16 @@ function recordNpcConversation(id, choice, speech) {
   meta.last_interaction_day = S.player.day;
 }
 
+// NPC 好感度里程碑與事件自動觸發
 function checkNpcMilestone(id) {
   const meta = getNpcMeta(id);
   const affinity = S.affinity[id] || 0;
+  const newlyUnlocked = [];
 
   const milestones = [
     { value: 20, event: 'first_memory', name: '初次熟識' },
-    { value: 50, event: 'friend_memory', name: '成為好朋友' },
-    { value: 80, event: 'best_friend_memory', name: '成為摯友' }
+    { value: 50, event: 'friend_memory', name: '好朋友邀約' },
+    { value: 80, event: 'best_friend_memory', name: '摯友故事' }
   ];
 
   milestones.forEach(m => {
@@ -182,10 +191,13 @@ function checkNpcMilestone(id) {
       !meta.unlocked_special_events.includes(m.event)
     ) {
       meta.unlocked_special_events.push(m.event);
-      log(`和${NPCS[id].name}解鎖了特殊回憶：${m.name}`);
-      toast(`💗 ${NPCS[id].name}和你的關係更進一步了！`);
+      newlyUnlocked.push(m.event);
+
+      log(`和${NPCS[id].name}解鎖了專屬事件：${m.name}`);
     }
   });
+
+  return newlyUnlocked;
 }
   // 顯示 NPC 專屬事件
 function showNpcEvents(id) {
@@ -514,7 +526,7 @@ speech = await MLL_AI.npcChat(
   recordNpcConversation(id, choice, speech);
 
   // 檢查是否達成新的關係階段
-  checkNpcMilestone(id);
+  const newEvents = checkNpcMilestone(id);
 
   log(`和${n.name}聊了聊天，好感度 +${gain}`);
 
@@ -536,9 +548,13 @@ speech = await MLL_AI.npcChat(
 
   speak(speech);
 
-  updateQuestProgress('talk');
-  refreshAll();
-  save(true);
+updateQuestProgress('talk');
+refreshAll();
+save(true);
+
+// 達成好感度條件，自動開啟新事件
+if (newEvents.length > 0) {
+  showNpcEvents(id);
 }
 
 function openGift(){let id=activeNpc,n=NPCS[id],items=Object.keys(ITEMS).filter(k=>(S.inventory[k]||0)>0);openModal(`<h2>送給${n.name}一份心意 🎁</h2><p class="muted">居民喜歡的禮物會增加更多好感度。</p><div class="dialog-options">${items.length?items.map(k=>`<button data-give="${k}">${ITEMS[k].emoji} ${ITEMS[k].name} ×${S.inventory[k]}</button>`).join(''):'<p>背包裡目前沒有可以送出的物品。</p>'}</div>`)}
@@ -574,7 +590,7 @@ function giveGift(item) {
   status(0, 0, 8, 0);
   timePass(1);
 
-  checkNpcMilestone(id);
+  const newEvents = checkNpcMilestone(id);
 
   log(`送給${NPCS[id].name}${ITEMS[item].name}，好感度 +${gain}`);
 
@@ -587,6 +603,11 @@ function giveGift(item) {
   closeModal();
   refreshAll();
   save(true);
+
+  // 送禮達成好感度條件，自動開啟新事件
+  if (newEvents.length > 0) {
+    showNpcEvents(id);
+  }
 }
 
 function openBuilding(b){activeBuilding=b;if(b.kind==='shop'){openModal(`<h2>🏪 陽光商店</h2><p class="muted">歡迎光臨！今天想帶什麼回家？</p><div class="dialog-options">${Object.entries(ITEMS).map(([id,it])=>`<button data-buy="${id}">${it.emoji} ${it.name}　$${it.price}</button>`).join('')}</div>`)}else{openModal(`<div class="big-avatar">${b.emoji}</div><h2>${b.name}</h2><p>${b.kind==='cafe'?'坐下來喝杯咖啡，讓自己放鬆一下吧。':b.kind==='home'?'歡迎回家！好好休息，補充能量。':'花園裡有好多漂亮的花朵。'}</p><div class="dialog-options">${b.kind==='garden'?'<button data-action="explore">🌼 在花園探索</button>':'<button data-action="rest">🛏️ 休息兩小時</button>'}${b.kind==='cafe'?'<button data-action="work">💼 在咖啡廳打工</button>':''}</div>`)} }
