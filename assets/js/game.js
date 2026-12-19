@@ -4,6 +4,97 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const NPCS={momo:{name:'毛毛',species:'熊熊居民',emoji:'🐻',x:12,y:8,color:'#d99a68',personality:'熱情、善良、喜歡幫助別人',gifts:['apple','bread']},mimi:{name:'咪咪',species:'貓咪居民',emoji:'🐱',x:18,y:8,color:'#d28fc2',personality:'有點傲嬌、喜歡甜點',gifts:['flower','coffee']},anna:{name:'安娜',species:'人類居民',emoji:'👩',x:8,y:11,color:'#e8a6a0',personality:'喜歡旅行、細心、善於規劃',gifts:['flower','star_card']},kai:{name:'凱',species:'人類居民',emoji:'🧑',x:21,y:11,color:'#83a9d6',personality:'認真、熱愛料理、樂於分享',gifts:['coffee','bread']},toto:{name:'兔兔',species:'兔子居民',emoji:'🐰',x:12,y:15,color:'#e8d18a',personality:'害羞、喜歡花草',gifts:['apple','flower']}};
 const ITEMS={apple:{name:'紅蘋果',emoji:'🍎',type:'food',price:20,hunger:15},bread:{name:'香香麵包',emoji:'🍞',type:'food',price:35,hunger:25},flower:{name:'小雛菊',emoji:'🌼',type:'gift',price:30},coffee:{name:'暖心咖啡',emoji:'☕',type:'food',price:50,hunger:10,energy:20},star_card:{name:'星星收藏卡',emoji:'🌟',type:'collectible',price:100}};
+const NPC_EVENTS = {
+  momo: {
+    first_memory: {
+      title: '毛毛的蘋果約定',
+      story: '毛毛想起你第一次來找牠聊天的日子。牠拿出珍藏的蘋果，說：「以後只要你來，我就把最甜的那顆留給你！」',
+      reward: { money: 50, exp: 20, item: 'apple' }
+    },
+    friend_memory: {
+      title: '森林裡的野餐',
+      story: '毛毛邀請你到森林公園野餐。牠準備了麵包和蘋果，還偷偷說，能和你一起度過悠閒的下午，是最近最開心的事。',
+      reward: { money: 80, exp: 35, item: 'bread' }
+    },
+    best_friend_memory: {
+      title: '最重要的朋友',
+      story: '夕陽下，毛毛送給你一張手繪的小鎮地圖。牠說：「謝謝你讓這個小鎮變得更溫暖。這張地圖代表我們一起走過的每個地方！」',
+      reward: { money: 150, exp: 60, item: 'star_card' }
+    }
+  },
+
+  mimi: {
+    first_memory: {
+      title: '咪咪的小花束',
+      story: '咪咪假裝只是剛好經過，卻悄悄把一束小花放在你手上。牠小聲說：「才不是特別準備給你的呢……只是覺得你可能會喜歡。」',
+      reward: { money: 50, exp: 20, item: 'flower' }
+    },
+    friend_memory: {
+      title: '咖啡廳的秘密',
+      story: '咪咪帶你到星星咖啡廳，分享牠最喜歡的甜點。牠終於承認，其實每次看到你來，都會偷偷期待今天能聊些什麼。',
+      reward: { money: 80, exp: 35, item: 'coffee' }
+    },
+    best_friend_memory: {
+      title: '只給你的星星',
+      story: '咪咪把珍藏的星星收藏卡送給你。牠說：「這是我最喜歡的收藏品之一，現在我想把它交給最重要的朋友。」',
+      reward: { money: 150, exp: 60, item: 'star_card' }
+    }
+  },
+
+  anna: {
+    first_memory: {
+      title: '安娜的旅行明信片',
+      story: '安娜拿出一張旅行明信片，和你分享她最喜歡的地方。她說：「希望有一天，我們也能一起去看看更大的世界！」',
+      reward: { money: 50, exp: 20, item: 'flower' }
+    },
+    friend_memory: {
+      title: '一起規劃小旅行',
+      story: '安娜邀請你一起規劃小鎮一日旅行。她準備了路線和地圖，還特別把你喜歡的景點排進第一站。',
+      reward: { money: 80, exp: 35, item: 'coffee' }
+    },
+    best_friend_memory: {
+      title: '世界的另一端',
+      story: '安娜送你一張特別的星空明信片。她說：「旅行最珍貴的不是去了哪裡，而是能和重要的人分享沿途風景。」',
+      reward: { money: 150, exp: 60, item: 'star_card' }
+    }
+  },
+
+  kai: {
+    first_memory: {
+      title: '凱的第一份料理',
+      story: '凱端出剛完成的料理，緊張地問你味道如何。聽見你的稱讚後，他開心地說：「下次我再做更厲害的料理給你！」',
+      reward: { money: 50, exp: 20, item: 'bread' }
+    },
+    friend_memory: {
+      title: '秘密食譜交換',
+      story: '凱邀請你到咖啡廳分享食譜。他把自己最珍惜的筆記交給你，說：「這份食譜平常不輕易給別人看的喔！」',
+      reward: { money: 80, exp: 35, item: 'coffee' }
+    },
+    best_friend_memory: {
+      title: '專屬的幸福餐桌',
+      story: '凱準備了一桌豐盛料理，慶祝你們成為摯友。他笑著說：「以後不管遇到什麼事，都記得來找我吃飯！」',
+      reward: { money: 150, exp: 60, item: 'star_card' }
+    }
+  },
+
+  toto: {
+    first_memory: {
+      title: '兔兔的秘密花園',
+      story: '兔兔帶你走進一個藏在樹叢後的小花園。牠害羞地說：「這裡是我最喜歡的地方，今天想讓你也看看。」',
+      reward: { money: 50, exp: 20, item: 'flower' }
+    },
+    friend_memory: {
+      title: '花朵的祝福',
+      story: '兔兔和你一起種下了一排小花。牠看著花圃說：「等它們盛開的時候，我們再一起來看，好不好？」',
+      reward: { money: 80, exp: 35, item: 'apple' }
+    },
+    best_friend_memory: {
+      title: '永遠盛開的花園',
+      story: '兔兔送你一朵特別保存的星星花。牠輕輕地說：「即使花季過去了，我們一起創造的回憶也會一直留著。」',
+      reward: { money: 150, exp: 60, item: 'star_card' }
+    }
+  }
+};
 const BUILDINGS=[{name:'陽光商店',x:3,y:3,w:5,h:3,emoji:'🏪',kind:'shop',front:[5,6]},{name:'星星咖啡廳',x:20,y:3,w:6,h:3,emoji:'☕',kind:'cafe',front:[23,6]},{name:'溫馨小屋',x:3,y:13,w:5,h:4,emoji:'🏡',kind:'home',front:[5,17]},{name:'花園小屋',x:20,y:13,w:6,h:4,emoji:'🌼',kind:'garden',front:[23,17]}];
 const TREES=[[2,2],[10,3],[12,4],[17,3],[27,2],[2,11],[11,12],[17,14],[27,11],[10,17],[18,17],[27,17]];
 const FLOWERS=[[9,5],[10,5],[11,5],[17,5],[18,5],[19,5],[9,14],[10,14],[18,15],[19,15]];
@@ -19,13 +110,13 @@ let S;try{S=Object.assign(initial(),JSON.parse(localStorage.getItem('mll_save')|
 S.npcMeta = S.npcMeta || {};
 Object.keys(NPCS).forEach(id => {
   S.npcMeta[id] = Object.assign({
-    interaction_count: 0,
-    conversation_history: [],
-    gift_history: [],
-    unlocked_special_events: []
-  }, S.npcMeta[id] || {});
-});
-
+  interaction_count: 0,
+  conversation_history: [],
+  gift_history: [],
+  unlocked_special_events: [],
+  claimed_special_events: [],
+  last_interaction_day: 0
+}, S.npcMeta[id] || {});
 S.taskHistory = Array.isArray(S.taskHistory) ? S.taskHistory : [];
 S.settings = Object.assign({
   auto_save: true,
@@ -96,6 +187,124 @@ function checkNpcMilestone(id) {
     }
   });
 }
+  // 顯示 NPC 專屬事件
+function showNpcEvents(id) {
+  const n = NPCS[id];
+  const meta = getNpcMeta(id);
+
+  meta.claimed_special_events =
+    meta.claimed_special_events || [];
+
+  const unlocked = meta.unlocked_special_events || [];
+
+  const eventNames = {
+    first_memory: '初次熟識',
+    friend_memory: '好朋友邀約',
+    best_friend_memory: '摯友故事'
+  };
+
+  const cards = unlocked.map(eventId => {
+    const event = NPC_EVENTS[id]?.[eventId];
+
+    if (!event) return '';
+
+    const claimed =
+      meta.claimed_special_events.includes(eventId);
+
+    return `
+      <div class="quest-mini" style="padding:16px;margin:12px 0">
+        <h3>💌 ${event.title}</h3>
+
+        <small>${eventNames[eventId] || '專屬事件'}</small>
+
+        <p class="letter">${event.story}</p>
+
+        <p class="muted">
+          🎁 獎勵：生活幣 ${event.reward.money}
+          ・經驗值 ${event.reward.exp}
+          ・${ITEMS[event.reward.item]?.name || '特別物品'}
+        </p>
+
+        ${
+          claimed
+            ? '<button disabled>✓ 已完成並領取獎勵</button>'
+            : `<button class="primary-btn" data-claim-npc-event="${eventId}">
+                🎁 完成故事並領取獎勵
+              </button>`
+        }
+      </div>
+    `;
+  }).join('');
+
+  openModal(`
+    <div class="big-avatar">${n.emoji}</div>
+    <h2>${n.name}的專屬故事</h2>
+    <p class="muted">
+      這些都是你們一起累積的回憶。
+    </p>
+
+    ${cards || '<p>目前還沒有解鎖故事。</p>'}
+
+    <button class="primary-btn full" id="backNpc">
+      💗 回到居民身邊
+    </button>
+  `);
+
+  $('#backNpc').onclick = () => openNpc(id);
+}
+
+
+// 領取 NPC 專屬事件獎勵
+function claimNpcEvent(eventId) {
+  const id = activeNpc;
+  if (!id) return;
+
+  const meta = getNpcMeta(id);
+
+  meta.claimed_special_events =
+    meta.claimed_special_events || [];
+
+  if (!meta.unlocked_special_events.includes(eventId)) {
+    toast('這個故事還沒有解鎖喔！');
+    return;
+  }
+
+  if (meta.claimed_special_events.includes(eventId)) {
+    toast('這份故事的獎勵已經領取過囉！');
+    return;
+  }
+
+  const event = NPC_EVENTS[id]?.[eventId];
+  if (!event) return;
+
+  const reward = event.reward;
+
+  // 發放獎勵
+  S.player.money += reward.money;
+  S.player.exp += reward.exp;
+
+  if (reward.item && ITEMS[reward.item]) {
+    S.inventory[reward.item] =
+      (S.inventory[reward.item] || 0) + 1;
+  }
+
+  // 標記已領取，避免重複領獎
+  meta.claimed_special_events.push(eventId);
+
+  levelUp();
+
+  log(
+    `完成${NPCS[id].name}的專屬故事「${event.title}」，獲得獎勵。`
+  );
+
+  toast(`🎉 完成故事！獲得 ${reward.money} 生活幣和特別禮物！`);
+
+  refreshAll();
+  save(true);
+
+  // 更新故事視窗
+  showNpcEvents(id);
+}
 
 let activeNpc=null,activeBuilding=null,toastTimer=null,questFilter='all',lastFrame=0,frame=0;
 function save(silent=false){
@@ -160,6 +369,8 @@ function openNpc(id) {
           : `嗨嗨！今天也來小鎮散步嗎？`;
 
   const events = meta.unlocked_special_events || [];
+  const claimedEvents = meta.claimed_special_events || [];
+  const unclaimedEvents = events.length - claimedEvents.length;
 
   openModal(`
     <div class="dialog-person">
@@ -187,7 +398,8 @@ function openNpc(id) {
 
       <p class="muted" id="npcMemory">
         已互動 ${meta.interaction_count} 次
-        ・已解鎖 ${events.length} 個特殊回憶
+        ・已解鎖 ${events.length} 個故事
+        ・尚有 ${unclaimedEvents} 個獎勵可領取
       </p>
 
       <div class="dialog-options">
@@ -581,30 +793,11 @@ $$('.nav-btn').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.page)));
 $$('[data-move]').forEach(b=>b.addEventListener('click',()=>move(b.dataset.move)));$$('[data-action]').forEach(b=>b.addEventListener('click',()=>action(b.dataset.action)));$('#interactBtn').onclick=interact;$('#closeInteraction').onclick=()=>{$('#interactionPanel').innerHTML='<div class="panel-head"><h3>💬 小鎮互動</h3><button class="text-btn" id="closeInteraction">收起</button></div><p class="muted">靠近 NPC 或建築物後，這裡會出現互動內容。</p>';$('#closeInteraction').onclick=()=>{};};
 $('#modalClose').onclick=closeModal;$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});$('#modalContent').addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.talk)npcTalk(t.dataset.talk);if(t.dataset.gift)openGift();if(t.dataset.give)giveGift(t.dataset.give);
 if (t.dataset.npcEvent && activeNpc) {
-  const id = activeNpc;
-  const n = NPCS[id];
-  const meta = getNpcMeta(id);
+  showNpcEvents(activeNpc);
+}
 
-  const memories = {
-    first_memory: '🌷 還記得我們第一次聊天嗎？那天開始，我就覺得你是個很棒的人。',
-    friend_memory: '💗 我們已經成為好朋友了！以後也要一起創造更多回憶。',
-    best_friend_memory: '⭐ 你是我最重要的朋友之一。謝謝你一直陪伴著我！'
-  };
-
-  openModal(`
-    <div class="big-avatar">${n.emoji}</div>
-    <h2>${n.name}的專屬回憶</h2>
-    ${
-      meta.unlocked_special_events.map(event =>
-        `<p class="letter">${memories[event]}</p>`
-      ).join('')
-    }
-    <button class="primary-btn full" id="backNpc">
-      💌 回到居民身邊
-    </button>
-  `);
-
-  $('#backNpc').onclick = () => openNpc(id);
+if (t.dataset.claimNpcEvent && activeNpc) {
+  claimNpcEvent(t.dataset.claimNpcEvent);
 }
 if(t.dataset.buy)buy(t.dataset.buy);if(t.dataset.action)action(t.dataset.action)});
 $('#mainNav').addEventListener('click',()=>{});document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.accept)acceptQuest(Number(t.dataset.accept));if(t.dataset.complete){let q=S.quests.find(q=>q.id===Number(t.dataset.complete));if(q)completeQuest(q.id)}if(t.dataset.eat)eat(t.dataset.eat);if(t.dataset.resident){goto('town');let id=t.dataset.resident;S.player.x=NPCS[id].x+(NPCS[id].x<15?1:-1);S.player.y=NPCS[id].y;locate();draw();openNpc(id)}if(t.dataset.eventChoice)chooseEvent(Number(t.dataset.eventChoice))});
