@@ -762,21 +762,477 @@ async function newEvent(){let btn=$('#eventBtn');btn.disabled=true;btn.textConte
 function chooseEvent(i){let e=JSON.parse($('#eventResult').dataset.event||'{}'),c=e.choices?.[i];if(!c)return;status(0,0,Number(c.mood_change)||0,0);log(`奇遇「${e.event_name}」：${c.result}`);$('#eventResult').innerHTML=`<h2>💌 ${esc(c.result)}</h2><p>心情 ${Number(c.mood_change)>=0?'+':''}${c.mood_change||0}</p><p class="muted">${esc(e.knowledge||'')}</p>`;refreshAll();save(true)}
 function eat(id){let it=ITEMS[id];if(!it||it.type!=='food'||!S.inventory[id])return;S.inventory[id]--;status(it.energy||0,it.hunger||0,5,0);timePass(1);log(`使用${it.name}`);toast(`🍽️ 使用了${it.name}！`);refreshAll();save(true)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function draw(){const cw=canvas.width,ch=canvas.height,tw=cw/W,th=ch/H;ctx.clearRect(0,0,cw,ch);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let t=map[y][x],colors=['#a8d58e','#e8d4a8','#75c9d6','#477a45','#c98d75','#a8d58e'];ctx.fillStyle=colors[t];ctx.fillRect(x*tw,y*th,tw,th);if(t===0&&((x*7+y*13)%19===0)){ctx.fillStyle='#7eae70';ctx.fillRect(x*tw+tw*.25,y*th+th*.3,3,3)}if(t===1){ctx.strokeStyle='#f6e8ca';ctx.lineWidth=1;ctx.strokeRect(x*tw+2,y*th+2,tw-4,th-4)}if(t===2){ctx.fillStyle='#a8e0e6';ctx.fillRect(x*tw+tw*.2,y*th+th*.35,tw*.6,2)}}
-TREES.forEach(([x,y])=>{ctx.fillStyle='#76513c';ctx.fillRect((x+.4)*tw,(y+.55)*th,tw*.2,th*.35);ctx.fillStyle='#397a50';ctx.beginPath();ctx.arc((x+.5)*tw,(y+.45)*th,tw*.43,0,Math.PI*2);ctx.fill();ctx.fillStyle='#69a66d';ctx.beginPath();ctx.arc((x+.35)*tw,(y+.32)*th,tw*.18,0,Math.PI*2);ctx.fill()});FLOWERS.forEach(([x,y])=>{ctx.font=`${tw*.48}px sans-serif`;ctx.textAlign='center';ctx.fillText('🌼',(x+.5)*tw,(y+.72)*th)});
-BUILDINGS.forEach(b=>{let x=b.x*tw,y=b.y*th,w=b.w*tw,h=b.h*th;ctx.fillStyle='#f6d6c2';ctx.fillRect(x-3,y+8,w+6,h-8);ctx.fillStyle='#b96f64';ctx.beginPath();ctx.moveTo(x-8,y+12);ctx.lineTo(x+w/2,y-15);ctx.lineTo(x+w+8,y+12);ctx.closePath();ctx.fill();ctx.fillStyle='#fff0d8';ctx.fillRect(x+w*.39,y+h*.48,w*.22,h*.52);ctx.font=`${Math.min(tw*.75,22)}px sans-serif`;ctx.textAlign='center';ctx.fillText(b.emoji,x+w/2,y+h*.42);ctx.font='bold 12px sans-serif';ctx.fillStyle='#604b3e';ctx.fillText(b.name,x+w/2,y+h+19)});
-Object.entries(NPCS).forEach(([id,n])=>{ctx.fillStyle=n.color;ctx.beginPath();ctx.arc((n.x+.5)*tw,(n.y+.5)*th,tw*.36,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.font=`${tw*.5}px sans-serif`;ctx.textAlign='center';ctx.fillText(n.emoji,(n.x+.5)*tw,(n.y+.68)*th);ctx.font='11px sans-serif';ctx.fillStyle='#59483d';ctx.fillText(n.name,(n.x+.5)*tw,(n.y+1.15)*th)});
-let p=S.player,walking=(frame%8<4?1:-1),bob=Math.sin(frame/3)*1.8,px=(p.x+.5)*tw,py=(p.y+.5)*th+bob;
-// 四方向小人：面向、腳步擺動與身體彈跳會隨移動方向更新
-ctx.fillStyle='#fff8e9';ctx.beginPath();ctx.ellipse(px,py+th*.27,tw*.27,th*.13,0,0,Math.PI*2);ctx.fill();
-ctx.strokeStyle='#8b654c';ctx.lineWidth=1.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(px-tw*.09,py+th*.16);ctx.lineTo(px-tw*.11+walking*tw*.035,py+th*.34);ctx.moveTo(px+tw*.09,py+th*.16);ctx.lineTo(px+tw*.11-walking*tw*.035,py+th*.34);ctx.stroke();
-ctx.fillStyle='#e9aeb8';ctx.beginPath();ctx.roundRect(px-tw*.22,py+th*.02,tw*.44,th*.25,tw*.1);ctx.fill();ctx.strokeStyle='#b97f83';ctx.stroke();
-ctx.fillStyle='#f3cda9';ctx.beginPath();ctx.arc(px,py-th*.13,tw*.22,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#9a7259';ctx.lineWidth=1.5;ctx.stroke();
-ctx.fillStyle='#76513f';ctx.beginPath();ctx.arc(px,py-th*.22,tw*.22,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(px-tw*.22,py-th*.2,tw*.07,th*.1);ctx.fillRect(px+tw*.15,py-th*.2,tw*.07,th*.1);
-ctx.fillStyle='#493a33';if(p.dir==='down'){ctx.beginPath();ctx.arc(px-tw*.075,py-th*.12,2,0,Math.PI*2);ctx.arc(px+tw*.075,py-th*.12,2,0,Math.PI*2);ctx.fill()}else if(p.dir==='left'||p.dir==='right'){ctx.beginPath();ctx.arc(px+(p.dir==='left'?-tw*.09:tw*.09),py-th*.12,2,0,Math.PI*2);ctx.fill()}
-ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillStyle='#59483d';ctx.fillText(p.name,px,py-th*.43);
-let near=nearest();if(near){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc((near.x+.5)*tw,(near.y+.5)*th,tw*.65,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+
+function draw() {
+  const cw = canvas.width;
+  const ch = canvas.height;
+  const tw = cw / W;
+  const th = ch / H;
+
+  ctx.clearRect(0, 0, cw, ch);
+
+  // 圓角矩形工具
+  function roundedRect(x, y, w, h, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 1. 地面底色
+  ctx.fillStyle = '#a9d69a';
+  ctx.fillRect(0, 0, cw, ch);
+
+  // 草地細節
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const px = x * tw;
+      const py = y * th;
+      const tile = map[y][x];
+
+      if (tile === 0 || tile === 5) {
+        ctx.fillStyle = (x + y) % 3 === 0
+          ? '#b1dba1'
+          : '#a8d495';
+        ctx.fillRect(px, py, tw, th);
+
+        // 小草
+        if ((x * 7 + y * 13) % 9 === 0) {
+          ctx.strokeStyle = '#78b777';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(px + tw * .5, py + th * .7);
+          ctx.lineTo(px + tw * .43, py + th * .52);
+          ctx.moveTo(px + tw * .5, py + th * .7);
+          ctx.lineTo(px + tw * .58, py + th * .49);
+          ctx.stroke();
+        }
+
+        // 地面小花
+        if ((x * 11 + y * 5) % 23 === 0) {
+          ctx.fillStyle = '#fff3d9';
+          ctx.beginPath();
+          ctx.arc(px + tw * .7, py + th * .3, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e9b85f';
+          ctx.beginPath();
+          ctx.arc(px + tw * .7, py + th * .3, 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 道路
+      if (tile === 1) {
+        ctx.fillStyle = '#e9d7b6';
+        ctx.fillRect(px, py, tw, th);
+
+        ctx.fillStyle = '#f4e6ca';
+        ctx.fillRect(px + 2, py + 2, tw - 4, th - 4);
+
+        ctx.strokeStyle = '#ddc8a6';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 2, py + 2, tw - 4, th - 4);
+
+        // 石磚小紋理
+        ctx.fillStyle = '#d8c29f';
+        if ((x + y) % 2 === 0) {
+          ctx.fillRect(px + tw * .25, py + th * .45, 3, 2);
+        } else {
+          ctx.fillRect(px + tw * .68, py + th * .65, 3, 2);
+        }
+      }
+
+      // 水面
+      if (tile === 2) {
+        ctx.fillStyle = '#8ed1dc';
+        ctx.fillRect(px, py, tw, th);
+
+        ctx.strokeStyle = '#d4f5ef';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px + tw * .2, py + th * .4);
+        ctx.lineTo(px + tw * .75, py + th * .4);
+        ctx.moveTo(px + tw * .35, py + th * .7);
+        ctx.lineTo(px + tw * .8, py + th * .7);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 2. 裝飾小石頭
+  const stones = [
+    [8, 3], [16, 4], [25, 10],
+    [4, 11], [16, 16], [25, 17]
+  ];
+
+  stones.forEach(([x, y]) => {
+    const px = (x + .5) * tw;
+    const py = (y + .5) * th;
+
+    ctx.fillStyle = '#8eaa83';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 5, tw * .18, th * .1, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#dedbd0';
+    ctx.beginPath();
+    ctx.ellipse(px, py, tw * .17, th * .12, -.2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 3. 花朵
+  FLOWERS.forEach(([x, y], i) => {
+    const px = (x + .5) * tw;
+    const py = (y + .5) * th;
+
+    ctx.fillStyle = '#6d9d5e';
+    ctx.fillRect(px - 1, py, 2, th * .2);
+
+    const colors = ['#fff4d9', '#f6c7d7', '#f8e6a5', '#e8d5fa'];
+    ctx.fillStyle = colors[i % colors.length];
+
+    for (let j = 0; j < 5; j++) {
+      const angle = j * Math.PI * 2 / 5;
+      ctx.beginPath();
+      ctx.arc(
+        px + Math.cos(angle) * 4,
+        py + Math.sin(angle) * 4,
+        3,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#e6b95f';
+    ctx.beginPath();
+    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 4. 樹木：樹影、樹幹、分層樹冠
+  TREES.forEach(([x, y], i) => {
+    const px = (x + .5) * tw;
+    const py = (y + .5) * th;
+
+    // 地面陰影
+    ctx.fillStyle = 'rgba(66,93,57,.19)';
+    ctx.beginPath();
+    ctx.ellipse(px + 3, py + th * .27, tw * .43, th * .2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 樹幹
+    roundedRect(
+      px - tw * .09,
+      py + th * .05,
+      tw * .18,
+      th * .4,
+      3,
+      '#9b6948'
+    );
+
+    // 樹冠底層
+    ctx.fillStyle = '#5b985c';
+    ctx.beginPath();
+    ctx.arc(px, py - th * .04, tw * .42, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 樹冠主體
+    ctx.fillStyle = i % 2 ? '#75b66d' : '#80bd75';
+    ctx.beginPath();
+    ctx.arc(px - tw * .1, py - th * .13, tw * .32, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#a0d18b';
+    ctx.beginPath();
+    ctx.arc(px - tw * .18, py - th * .23, tw * .13, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 樹冠小亮點
+    ctx.fillStyle = '#c4dfa0';
+    ctx.beginPath();
+    ctx.arc(px + tw * .12, py - th * .25, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 5. 建築物
+  BUILDINGS.forEach((b, i) => {
+    const x = b.x * tw;
+    const y = b.y * th;
+    const w = b.w * tw;
+    const h = b.h * th;
+
+    const roofColors = ['#d77f79', '#8e9fc9', '#bd8d76', '#d6a66d'];
+    const wallColors = ['#ffe8cc', '#f8e5e8', '#fff0d8', '#f8edcf'];
+
+    // 建築陰影
+    ctx.fillStyle = 'rgba(75,64,49,.2)';
+    roundedRect(x - 3, y + 8, w + 8, h + 5, 7, 'rgba(75,64,49,.2)');
+
+    // 房屋牆面
+    roundedRect(x, y, w, h, 5, wallColors[i]);
+
+    // 屋頂
+    ctx.fillStyle = roofColors[i];
+    ctx.beginPath();
+    ctx.moveTo(x - 9, y + 12);
+    ctx.lineTo(x + w / 2, y - 18);
+    ctx.lineTo(x + w + 9, y + 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // 屋頂邊線
+    ctx.strokeStyle = '#fff2dc';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - 9, y + 12);
+    ctx.lineTo(x + w / 2, y - 18);
+    ctx.lineTo(x + w + 9, y + 12);
+    ctx.stroke();
+
+    // 屋頂窗戶
+    ctx.fillStyle = '#fff0cf';
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + 2, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 左右窗戶
+    const winY = y + h * .43;
+
+    [x + w * .2, x + w * .8].forEach(wx => {
+      roundedRect(wx - 7, winY - 7, 14, 16, 3, '#a9d7dc');
+      ctx.strokeStyle = '#fff8e8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(wx, winY - 7);
+      ctx.lineTo(wx, winY + 9);
+      ctx.moveTo(wx - 7, winY + 1);
+      ctx.lineTo(wx + 7, winY + 1);
+      ctx.stroke();
+    });
+
+    // 門
+    roundedRect(
+      x + w * .42,
+      y + h * .48,
+      w * .16,
+      h * .52,
+      4,
+      '#a87959'
+    );
+
+    ctx.fillStyle = '#f8d77c';
+    ctx.beginPath();
+    ctx.arc(x + w * .55, y + h * .75, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 建築招牌
+    roundedRect(
+      x + w * .22,
+      y - 5,
+      w * .56,
+      15,
+      5,
+      '#fffaf0'
+    );
+
+    ctx.fillStyle = '#745746';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(b.name, x + w / 2, y + 6);
+
+    // 建築圖示
+    ctx.font = `${Math.min(tw * .65, 23)}px sans-serif`;
+    ctx.fillText(b.emoji, x + w / 2, y + h * .43);
+  });
+
+  // 6. NPC 居民
+  Object.entries(NPCS).forEach(([id, n], i) => {
+    const px = (n.x + .5) * tw;
+    const py = (n.y + .5) * th;
+
+    // 腳下陰影
+    ctx.fillStyle = 'rgba(65,65,55,.2)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 9, tw * .31, th * .12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 居民底色圓
+    ctx.fillStyle = '#fff8e9';
+    ctx.beginPath();
+    ctx.arc(px, py, tw * .39, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = n.color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // 居民表情圖示
+    ctx.font = `${tw * .55}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(n.emoji, px, py + 1);
+
+    // 名字標籤
+    const label = n.name;
+    ctx.font = 'bold 10px sans-serif';
+    const labelW = ctx.measureText(label).width + 12;
+
+    roundedRect(
+      px - labelW / 2,
+      py + th * .43,
+      labelW,
+      15,
+      7,
+      'rgba(255,250,240,.94)'
+    );
+
+    ctx.fillStyle = '#624d40';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, px, py + th * .43 + 7);
+  });
+
+  // 7. 玩家角色動畫
+  const p = S.player;
+  const walking = frame % 8 < 4 ? 1 : -1;
+  const bob = Math.sin(frame / 3) * 1.8;
+
+  const px = (p.x + .5) * tw;
+  const py = (p.y + .5) * th + bob;
+
+  // 玩家陰影
+  ctx.fillStyle = 'rgba(65,65,55,.23)';
+  ctx.beginPath();
+  ctx.ellipse(
+    px,
+    py + th * .28,
+    tw * .29,
+    th * .12,
+    0,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+
+  // 腳
+  ctx.strokeStyle = '#795b4c';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+
+  ctx.moveTo(px - tw * .09, py + th * .15);
+  ctx.lineTo(px - tw * .11 + walking * tw * .04, py + th * .32);
+
+  ctx.moveTo(px + tw * .09, py + th * .15);
+  ctx.lineTo(px + tw * .11 - walking * tw * .04, py + th * .32);
+  ctx.stroke();
+
+  // 身體
+  roundedRect(
+    px - tw * .23,
+    py - th * .02,
+    tw * .46,
+    th * .27,
+    7,
+    '#e9aeb8'
+  );
+
+  // 衣服裝飾
+  ctx.fillStyle = '#fff3e6';
+  ctx.beginPath();
+  ctx.arc(px, py + th * .07, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 頭部
+  ctx.fillStyle = '#f3cda9';
+  ctx.beginPath();
+  ctx.arc(px, py - th * .16, tw * .22, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#9a7259';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 頭髮
+  ctx.fillStyle = '#76513f';
+  ctx.beginPath();
+  ctx.arc(px, py - th * .24, tw * .22, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(
+    px - tw * .22,
+    py - th * .23,
+    tw * .09,
+    th * .11
+  );
+  ctx.fillRect(
+    px + tw * .13,
+    py - th * .23,
+    tw * .09,
+    th * .11
+  );
+
+  // 眼睛方向
+  ctx.fillStyle = '#493a33';
+
+  if (p.dir === 'down') {
+    ctx.beginPath();
+    ctx.arc(px - tw * .075, py - th * .13, 2, 0, Math.PI * 2);
+    ctx.arc(px + tw * .075, py - th * .13, 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (p.dir === 'left' || p.dir === 'right') {
+    ctx.beginPath();
+    ctx.arc(
+      px + (p.dir === 'left' ? -tw * .09 : tw * .09),
+      py - th * .13,
+      2,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  }
+
+  // 玩家名字
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#59483d';
+  ctx.fillText(p.name, px, py - th * .43);
+
+  // 8. 最近可互動對象提示
+  const near = nearest();
+
+  if (near) {
+    const nx = (near.x + .5) * tw;
+    const ny = (near.y + .5) * th;
+
+    const pulse = 1 + Math.sin(frame / 5) * .06;
+
+    ctx.strokeStyle = '#fff7d9';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 4]);
+
+    ctx.beginPath();
+    ctx.arc(nx, ny, tw * .65 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    // 互動提示小星星
+    ctx.fillStyle = '#fff2a8';
+    ctx.font = 'bold 17px sans-serif';
+    ctx.fillText('✦', nx + tw * .4, ny - th * .55);
+  }
 }
+
 function animate(t){if(t-lastFrame>110){frame++;draw();lastFrame=t}requestAnimationFrame(animate)}
 function renderStats(){let p=S.player;$('#dayTime').textContent=`第 ${p.day} 天・${String(p.hour).padStart(2,'0')}:00` ;$('#coinTop').textContent=`◈ ${p.money}`;$('#sideName').textContent=p.name;$('#sideLevel').textContent=`Lv.${p.level} 新手居民`;$('#xpBar').style.width=`${p.exp/(p.level*100)*100}%` ;$('#xpText').textContent=`${p.exp} / ${p.level*100} EXP`;$('#datePill').textContent=`DAY ${String(p.day).padStart(2,'0')}`;$('#locationPill').textContent=p.location;$('#homeStats').innerHTML=[['⚡','體力',p.energy],['🍎','飢餓',p.hunger],['💗','心情',p.mood],['🌿','健康',p.health]].map(([ic,n,v])=>`<div class="stat-card"><small>${ic} ${n}</small><strong>${v}<small> / 100</small></strong><div class="meter"><i style="width:${v}%"></i></div></div>`).join('');$('#nearbyInfo').textContent=nearest()?`附近是${nearest().name}，按下互動就能打招呼！`:`你正站在${p.location}，四處看看也許會有新發現。`;$('#profileName').textContent=p.name;$('#profileLevel').textContent=`Lv.${p.level}・${p.exp} EXP`;$('#profileStats').innerHTML=`<p>◈ ${p.money} 生活幣</p><p>📅 第 ${p.day} 天</p><p>📍 ${p.location}</p>`;$('#nameInput').value=p.name;$('#profileStats').dataset.x='1';$('#profileStats').insertAdjacentHTML('beforeend','')}
 function renderQuests(){let qs=S.quests.filter(q=>questFilter==='all'||q.status===questFilter);$('#questList').innerHTML=qs.length?qs.map(q=>`<article class="quest-card"><span class="date-pill">${{available:'可接取',active:'進行中',completed:'已完成'}[q.status]||q.status}</span><h3>${esc(q.title)}</h3><p>${esc(q.story||q.goal)}</p><p><b>目標：</b>${esc(q.goal)}</p>${q.steps?.length?`<p>${q.steps.map(esc).join(' → ')}</p>`:''}<div class="reward">獎勵：◈ ${q.reward_money}　✦ ${q.reward_exp} EXP</div>${q.status==='available'?`<button class="soft-btn" data-accept="${q.id}">接取任務</button>`:''}${q.status==='active'?`<button class="primary-btn" data-complete="${q.id}">完成並評價</button>`:''}</article>`).join(''):'<div class="panel">目前沒有符合條件的任務。</div>';$('#homeQuests').innerHTML=S.quests.filter(q=>q.status!=='completed').slice(0,3).map(q=>`<div class="quest-mini"><span>${esc(q.title)}</span><small>${q.status==='active'?'進行中':'待接取'}</small></div>`).join('')||'<p class="muted">今天沒有待辦任務，享受悠閒時光吧！</p>'}
