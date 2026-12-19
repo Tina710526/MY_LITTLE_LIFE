@@ -3,7 +3,7 @@
    MY LITTLE LIFE｜前端遊戲資料與存檔系統
    ========================================================== */
 
-const MLL_SAVE_KEY = "MY_LITTLE_LIFE_SAVE_V1";
+const MLL_SAVE_KEY = "mll_save";
 const MLL_DATA_URL = "./data/game_state.json";
 
 const MLLGameSync = {
