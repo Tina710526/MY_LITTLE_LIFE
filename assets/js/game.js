@@ -542,7 +542,74 @@ function locate() {
   else p.location = '中央廣場';
 }
 function blocked(x,y){if(x<0||y<0||x>=W||y>=H||[2,3,4].includes(map[y][x]))return true;return Object.values(NPCS).some(n=>n.x===x&&n.y===y)}
-function move(dir){const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[dir];if(!d)return;S.player.dir=dir;if(S.player.energy<1){toast('😵 體力不足，先休息一下吧！');return}let x=S.player.x+d[0],y=S.player.y+d[1];if(blocked(x,y)){toast('🚧 前方有障礙物！');return}S.player.x=x;S.player.y=y;S.player.steps++;status(-1,-1,0,0);locate();if(S.player.steps%18===0)timePass(1);render();save(true)}
+function move(dir) {
+  const d = {
+    up: [0, -1],
+    down: [0, 1],
+    left: [-1, 0],
+    right: [1, 0]
+  }[dir];
+
+  if (!d) return;
+
+  S.player.dir = dir;
+
+  if (S.player.energy < 1) {
+    toast('😵 體力不足，先休息一下吧！');
+    return;
+  }
+
+  const x = S.player.x + d[0];
+  const y = S.player.y + d[1];
+
+  if (blocked(x, y)) {
+    toast('🚧 前方有障礙物！');
+    return;
+  }
+
+  // 四個場景的自動入口
+  const portals = {
+    town: {
+      '14,8': 'forest',
+      '16,8': 'beach',
+      '15,11': 'flower'
+    },
+    forest: {
+      '14,8': 'town'
+    },
+    beach: {
+      '16,8': 'town'
+    },
+    flower: {
+      '15,11': 'town'
+    }
+  };
+
+  const destination =
+    portals[S.exploreScene]?.[`${x},${y}`];
+
+  if (destination) {
+    status(-1, -1, 0, 0);
+    S.player.steps++;
+    changeScene(destination);
+    save(true);
+    return;
+  }
+
+  S.player.x = x;
+  S.player.y = y;
+  S.player.steps++;
+
+  status(-1, -1, 0, 0);
+  locate();
+
+  if (S.player.steps % 18 === 0) {
+    timePass(1);
+  }
+
+  render();
+  save(true);
+}
 function nearest() {
   let p = S.player;
 
