@@ -40,13 +40,16 @@ async function mllCallAI(action, context = {}) {
 }
 
 const MLL_AI = {
-  npcChat: (npcId, choice, relationship, playerName) =>
-    mllCallAI("npc_chat", {
-      npc_id: npcId,
-      choice,
-      relationship,
-      player_name: playerName
-    }),
+  
+npcChat: (npcId, choice, relationship, playerName, memory = {}) =>
+  mllCallAI("npc_chat", {
+    npc_id: npcId,
+    choice,
+    relationship,
+    player_name: playerName,
+    memory
+  }),
+
 
   generateTask: player =>
     mllCallAI("generate_task", {
