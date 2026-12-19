@@ -1026,6 +1026,203 @@ function draw() {
     ctx.fill();
   }
 
+  
+  // ===== 不同探索場景的專屬地圖 =====
+  if (S.exploreScene !== 'town') {
+    const scene = S.exploreScene;
+    const p = S.player;
+
+    const backgrounds = {
+      forest: ['#b8dba5', '#6d9d70'],
+      beach: ['#f8e7b5', '#e8c98b'],
+      flower: ['#d7edbd', '#a9d78e']
+    };
+
+    const colors = backgrounds[scene] || backgrounds.forest;
+    const gradient = ctx.createLinearGradient(0, 0, 0, ch);
+    gradient.addColorStop(0, colors[0]);
+    gradient.addColorStop(1, colors[1]);
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // 森林場景
+    if (scene === 'forest') {
+      for (let i = 0; i < 16; i++) {
+        const x = ((i * 137) % cw);
+        const y = ((i * 83) % ch);
+
+        ctx.fillStyle = '#8b6245';
+        ctx.fillRect(x - 7, y + 12, 14, 30);
+
+        ctx.fillStyle = i % 2 ? '#4e8959' : '#609e63';
+        ctx.beginPath();
+        ctx.arc(x, y, 25 + (i % 3) * 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#a8d18a';
+        ctx.beginPath();
+        ctx.arc(x - 8, y - 9, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#d5c39a';
+      ctx.fillRect(cw * .36, 0, cw * .28, ch);
+    }
+
+    // 海邊場景
+    if (scene === 'beach') {
+      ctx.fillStyle = '#79cddd';
+      ctx.fillRect(0, 0, cw, ch * .43);
+
+      ctx.fillStyle = '#a5e3e5';
+      for (let i = 0; i < 7; i++) {
+        ctx.beginPath();
+        ctx.ellipse(
+          (i * 113 + 40) % cw,
+          30 + i * 13,
+          42, 5, 0, 0, Math.PI * 2
+        );
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#fff0c9';
+      ctx.fillRect(0, ch * .43, cw, ch * .57);
+
+      ctx.fillStyle = '#e8d39e';
+      ctx.fillRect(0, ch * .43, cw, 8);
+    }
+
+    // 花田場景
+    if (scene === 'flower') {
+      const flowerColors = [
+        '#fff7e5', '#f4b8d0', '#f7d879', '#d9c1f5'
+      ];
+
+      for (let i = 0; i < 95; i++) {
+        const x = (i * 71) % cw;
+        const y = (i * 47) % ch;
+
+        ctx.strokeStyle = '#679b58';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y + 5);
+        ctx.lineTo(x, y + 15);
+        ctx.stroke();
+
+        ctx.fillStyle = flowerColors[i % flowerColors.length];
+        for (let j = 0; j < 5; j++) {
+          const a = j * Math.PI * 2 / 5;
+          ctx.beginPath();
+          ctx.arc(
+            x + Math.cos(a) * 5,
+            y + Math.sin(a) * 5,
+            4, 0, Math.PI * 2
+          );
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#e9b95d';
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(255,255,255,.25)';
+      ctx.fillRect(cw * .35, 0, cw * .3, ch);
+    }
+
+    // 採集資源
+    (SCENE_NODES[scene] || []).forEach(node => {
+      if (isNodeGathered(node)) return;
+
+      const x = (node.x + .5) * cw / W;
+      const y = (node.y + .5) * ch / H;
+
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath();
+      ctx.arc(x, y, 17, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '25px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(node.emoji, x, y);
+    });
+
+    // 玩家角色
+    const px = (p.x + .5) * cw / W;
+    const py = (p.y + .5) * ch / H;
+
+    ctx.fillStyle = 'rgba(70,60,50,.2)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 15, 13, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e9aeb8';
+    roundedRect(px - 11, py - 1, 22, 23, 7, '#e9aeb8');
+
+    ctx.fillStyle = '#f3cda9';
+    ctx.beginPath();
+    ctx.arc(px, py - 10, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#76513f';
+    ctx.beginPath();
+    ctx.arc(px, py - 14, 11, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#59483d';
+    ctx.fillText(p.name, px, py - 28);
+
+    // 場景名稱
+    ctx.fillStyle = 'rgba(255,250,240,.9)';
+    roundedRect(12, 12, 145, 32, 12, 'rgba(255,250,240,.9)');
+
+    ctx.fillStyle = '#59483d';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(SCENES[scene].emoji + ' ' + SCENES[scene].name, 23, 33);
+
+    // 天氣與時間
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#59483d';
+    ctx.fillText(getWeatherLabel() + '　' + getPhaseLabel(), cw - 14, 28);
+
+    // 夜晚效果
+    if (getDayPhase() === 'night') {
+      ctx.fillStyle = 'rgba(35,45,85,.35)';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.font = '17px sans-serif';
+      ctx.fillStyle = '#fff5c9';
+
+      for (let i = 0; i < 24; i++) {
+        ctx.fillText('✦', (i * 83) % cw, (i * 47) % ch);
+      }
+    }
+
+    // 下雨效果
+    if (getWeather() === 'rainy') {
+      ctx.strokeStyle = 'rgba(255,255,255,.55)';
+      ctx.lineWidth = 1.5;
+
+      for (let i = 0; i < 55; i++) {
+        const x = (i * 71 + frame * 3) % cw;
+        const y = (i * 43 + frame * 5) % ch;
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 4, y + 12);
+        ctx.stroke();
+      }
+    }
+
+    return;
+  }
+
   // 1. 地面底色
   ctx.fillStyle = '#a9d69a';
   ctx.fillRect(0, 0, cw, ch);
