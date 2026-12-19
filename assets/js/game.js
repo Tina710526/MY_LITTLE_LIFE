@@ -175,6 +175,57 @@ const SCENES = {
   }
 };
 
+// ===== 四個場景的傳送入口 =====
+const SCENE_PORTALS = {
+  town: [
+    {
+      x: 14, y: 8,
+      to: 'forest',
+      emoji: '🌲',
+      label: '森林入口'
+    },
+    {
+      x: 16, y: 8,
+      to: 'beach',
+      emoji: '🏖️',
+      label: '海邊入口'
+    },
+    {
+      x: 15, y: 11,
+      to: 'flower',
+      emoji: '🌷',
+      label: '花田入口'
+    }
+  ],
+
+  forest: [
+    {
+      x: 14, y: 8,
+      to: 'town',
+      emoji: '🏡',
+      label: '返回小鎮'
+    }
+  ],
+
+  beach: [
+    {
+      x: 16, y: 8,
+      to: 'town',
+      emoji: '🏡',
+      label: '返回小鎮'
+    }
+  ],
+
+  flower: [
+    {
+      x: 15, y: 11,
+      to: 'town',
+      emoji: '🏡',
+      label: '返回小鎮'
+    }
+  ]
+};
+
 // 採集點位置
 const SCENE_NODES = {
   forest: [
@@ -231,13 +282,43 @@ function getPhaseLabel() {
   }[getDayPhase()];
 }
 
-// 切換場景
+// ===== 場景切換與傳送動畫 =====
 function changeScene(id) {
   if (!SCENES[id]) return;
-
-  S.exploreScene = id;
+  if (S.exploreScene === id) return;
 
   const scene = SCENES[id];
+
+  // 建立傳送動畫
+  const frameElement = document.querySelector('.game-frame');
+
+  if (frameElement) {
+    const oldEffect = document.getElementById('sceneTransition');
+
+    if (oldEffect) oldEffect.remove();
+
+    const effect = document.createElement('div');
+
+    effect.id = 'sceneTransition';
+    effect.className = 'scene-transition';
+
+    effect.innerHTML = `
+      <div class="portal-stars">✦　✧　✦</div>
+      <div class="portal-emoji">${scene.emoji}</div>
+      <div class="portal-title">正在前往${scene.name}</div>
+      <div class="portal-subtitle">✨ 穿越小小世界 ✨</div>
+    `;
+
+    frameElement.appendChild(effect);
+
+    effect.addEventListener('animationend', () => {
+      effect.remove();
+    }, { once: true });
+  }
+
+  // 切換場景
+  S.exploreScene = id;
+
   S.player.x = scene.start[0];
   S.player.y = scene.start[1];
   S.player.location = scene.name;
@@ -542,13 +623,16 @@ function locate() {
   else p.location = '中央廣場';
 }
 function blocked(x,y){if(x<0||y<0||x>=W||y>=H||[2,3,4].includes(map[y][x]))return true;return Object.values(NPCS).some(n=>n.x===x&&n.y===y)}
+// ===== 玩家移動與自動場景傳送 =====
 function move(dir) {
-  const d = {
+  const directions = {
     up: [0, -1],
     down: [0, 1],
     left: [-1, 0],
     right: [1, 0]
-  }[dir];
+  };
+
+  const d = directions[dir];
 
   if (!d) return;
 
@@ -567,40 +651,31 @@ function move(dir) {
     return;
   }
 
-  // 四個場景的自動入口
-  const portals = {
-    town: {
-      '14,8': 'forest',
-      '16,8': 'beach',
-      '15,11': 'flower'
-    },
-    forest: {
-      '14,8': 'town'
-    },
-    beach: {
-      '16,8': 'town'
-    },
-    flower: {
-      '15,11': 'town'
-    }
-  };
+  // 檢查目前場景是否有入口
+  const portals = SCENE_PORTALS[S.exploreScene] || [];
 
-  const destination =
-    portals[S.exploreScene]?.[`${x},${y}`];
+  const portal = portals.find(p =>
+    p.x === x && p.y === y
+  );
 
-  if (destination) {
+  // 走進入口就自動傳送
+  if (portal) {
     status(-1, -1, 0, 0);
     S.player.steps++;
-    changeScene(destination);
+
+    changeScene(portal.to);
+
     save(true);
     return;
   }
 
+  // 正常移動
   S.player.x = x;
   S.player.y = y;
   S.player.steps++;
 
   status(-1, -1, 0, 0);
+
   locate();
 
   if (S.player.steps % 18 === 0) {
@@ -1093,6 +1168,105 @@ function draw() {
     ctx.fill();
   }
 
+    // ===== 場景入口光圈與文字提示 =====
+  function drawPortalMarkers(sceneId) {
+    const portals = SCENE_PORTALS[sceneId] || [];
+    const p = S.player;
+
+    let nearbyPortal = null;
+
+    portals.forEach(portal => {
+      const x = (portal.x + .5) * tw;
+      const y = (portal.y + .5) * th;
+
+      const distance =
+        Math.abs(p.x - portal.x) +
+        Math.abs(p.y - portal.y);
+
+      const nearby = distance <= 1;
+      const pulse = 1 + Math.sin(frame / 5) * .12;
+
+      if (nearby) nearbyPortal = portal;
+
+      // 入口外圈
+      ctx.save();
+
+      ctx.globalAlpha = .65 + Math.sin(frame / 5) * .2;
+      ctx.strokeStyle = nearby ? '#fff2ad' : '#ffffff';
+      ctx.lineWidth = nearby ? 4 : 2;
+
+      ctx.beginPath();
+      ctx.arc(x, y, 20 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 入口內部光暈
+      ctx.fillStyle = nearby
+        ? 'rgba(255,239,170,.35)'
+        : 'rgba(255,255,255,.22)';
+
+      ctx.beginPath();
+      ctx.arc(x, y, 15 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 1;
+
+      // 入口圖示
+      ctx.font = '25px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(portal.emoji, x, y);
+
+      // 入口名稱標籤
+      ctx.font = 'bold 12px sans-serif';
+
+      const labelWidth =
+        ctx.measureText(portal.label).width + 20;
+
+      roundedRect(
+        x - labelWidth / 2,
+        y - 42,
+        labelWidth,
+        22,
+        10,
+        'rgba(255,250,240,.94)'
+      );
+
+      ctx.fillStyle = '#74594b';
+      ctx.fillText(portal.label, x, y - 31);
+
+      ctx.restore();
+    });
+
+    // 靠近入口時的操作提示
+    if (nearbyPortal) {
+      ctx.save();
+
+      ctx.fillStyle = 'rgba(85,65,55,.88)';
+
+      roundedRect(
+        cw / 2 - 145,
+        ch - 53,
+        290,
+        36,
+        16,
+        'rgba(85,65,55,.88)'
+      );
+
+      ctx.fillStyle = '#fff9e9';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      ctx.fillText(
+        `${nearbyPortal.emoji} 再走一步即可前往${SCENES[nearbyPortal.to].name}`,
+        cw / 2,
+        ch - 35
+      );
+
+      ctx.restore();
+    }
+  }
+
   
   // ===== 不同探索場景的專屬地圖 =====
   if (S.exploreScene !== 'town') {
@@ -1217,6 +1391,9 @@ function draw() {
       ctx.fillText(node.emoji, x, y);
     });
 
+  // 繪製目前場景的返回入口
+  drawPortalMarkers(scene);
+    
     // 玩家角色
     const px = (p.x + .5) * cw / W;
     const py = (p.y + .5) * ch / H;
@@ -1585,6 +1762,9 @@ ctx.restore();
     ctx.fillText(b.emoji, x + w / 2, y + h * .43);
   });
 
+  // 繪製小鎮的三個探索入口
+  drawPortalMarkers('town');
+  
   // 6. NPC 居民
   Object.entries(NPCS).forEach(([id, n], i) => {
     const px = (n.x + .5) * tw;
