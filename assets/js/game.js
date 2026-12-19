@@ -1666,6 +1666,26 @@ function draw() {
     ctx.font = 'bold 17px sans-serif';
     ctx.fillText('✦', nx + tw * .4, ny - th * .55);
   }
+
+    // 小鎮下雨效果
+  if (getWeather() === 'rainy') {
+    ctx.strokeStyle = 'rgba(255,255,255,.6)';
+    ctx.lineWidth = 1.5;
+
+    for (let i = 0; i < 65; i++) {
+      const x = (i * 71 + frame * 3) % cw;
+      const y = (i * 43 + frame * 5) % ch;
+
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 4, y + 12);
+      ctx.stroke();
+    }
+
+    // 雨天柔和的灰藍色氛圍
+    ctx.fillStyle = 'rgba(90,110,130,.08)';
+    ctx.fillRect(0, 0, cw, ch);
+  }
 }
 
 function animate(t){if(t-lastFrame>110){frame++;draw();lastFrame=t}requestAnimationFrame(animate)}
