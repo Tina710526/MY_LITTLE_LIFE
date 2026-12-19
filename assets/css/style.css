@@ -342,3 +342,34 @@ body {
     transition-duration: .01ms !important;
   }
 }
+
+/* 天氣與日夜狀態列 */
+#worldStatus {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fff0e8, #f5e9fa);
+  color: #96717d;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#dayTime {
+  color: #8c7668;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  #worldStatus {
+    font-size: 10px;
+    padding: 6px 8px;
+  }
+
+  .top-meta {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
