@@ -373,3 +373,125 @@ body {
     justify-content: flex-end;
   }
 }
+/* ==================================
+   MY LITTLE LIFE
+   場景入口與魔法傳送特效
+================================== */
+
+/* 傳送動畫容器 */
+.scene-transition {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 13px;
+
+  border-radius: 16px;
+
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(255,255,255,.97),
+      rgba(255,226,235,.94) 45%,
+      rgba(207,220,255,.96)
+    );
+
+  pointer-events: none;
+
+  animation: portalTransition .95s ease both;
+}
+
+/* 傳送星星 */
+.portal-stars {
+  color: #d7a7d7;
+  font-size: 28px;
+  letter-spacing: 8px;
+  animation: portalStars 1s ease-in-out infinite;
+}
+
+/* 場景圖示 */
+.portal-emoji {
+  font-size: 76px;
+  filter: drop-shadow(0 8px 12px rgba(150,110,140,.2));
+
+  animation: portalZoom .9s ease-in-out infinite alternate;
+}
+
+/* 場景名稱 */
+.portal-title {
+  color: #75566a;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+/* 副標題 */
+.portal-subtitle {
+  color: #a78b9c;
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+
+/* 傳送淡入淡出 */
+@keyframes portalTransition {
+  0% {
+    opacity: 0;
+    transform: scale(.96);
+  }
+
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  75% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 場景圖示浮動 */
+@keyframes portalZoom {
+  from {
+    transform: scale(.88) translateY(5px);
+  }
+
+  to {
+    transform: scale(1.12) translateY(-5px);
+  }
+}
+
+/* 星星閃爍 */
+@keyframes portalStars {
+  0%, 100% {
+    opacity: .5;
+    transform: scale(.9);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+/* Canvas 提示 */
+.canvas-hint {
+  text-align: center;
+  line-height: 1.8;
+}
+
+/* 動畫減量設定 */
+@media (prefers-reduced-motion: reduce) {
+  .scene-transition,
+  .portal-emoji,
+  .portal-stars {
+    animation-duration: .01ms !important;
+  }
+}
