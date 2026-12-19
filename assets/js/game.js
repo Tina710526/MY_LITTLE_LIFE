@@ -33,6 +33,70 @@ S.settings = Object.assign({
 }, S.settings || {});
 S.inventoryCapacity = Number(S.inventoryCapacity) || 30;
 S.schemaVersion = '2.0';
+
+// NPC 關係階段與互動記憶
+function npcStage(affinity) {
+  if (affinity >= 80) return '摯友';
+  if (affinity >= 50) return '好朋友';
+  if (affinity >= 20) return '熟悉的朋友';
+  return '初次認識';
+}
+
+function getNpcMeta(id) {
+  if (!S.npcMeta[id]) {
+    S.npcMeta[id] = {
+      interaction_count: 0,
+      conversation_history: [],
+      gift_history: [],
+      unlocked_special_events: [],
+      last_interaction_day: 0
+    };
+  }
+
+  return S.npcMeta[id];
+}
+
+function recordNpcConversation(id, choice, speech) {
+  const meta = getNpcMeta(id);
+
+  meta.interaction_count++;
+  meta.conversation_history.unshift({
+    day: S.player.day,
+    hour: S.player.hour,
+    choice,
+    speech,
+    affinity: S.affinity[id] || 0,
+    time: new Date().toISOString()
+  });
+
+  meta.conversation_history =
+    meta.conversation_history.slice(0, 30);
+
+  meta.last_interaction_day = S.player.day;
+}
+
+function checkNpcMilestone(id) {
+  const meta = getNpcMeta(id);
+  const affinity = S.affinity[id] || 0;
+
+  const milestones = [
+    { value: 20, event: 'first_memory', name: '初次熟識' },
+    { value: 50, event: 'friend_memory', name: '成為好朋友' },
+    { value: 80, event: 'best_friend_memory', name: '成為摯友' }
+  ];
+
+  milestones.forEach(m => {
+    if (
+      affinity >= m.value &&
+      !meta.unlocked_special_events.includes(m.event)
+    ) {
+      meta.unlocked_special_events.push(m.event);
+      log(`和${NPCS[id].name}解鎖了特殊回憶：${m.name}`);
+      toast(`💗 ${NPCS[id].name}和你的關係更進一步了！`);
+    }
+  });
+}
+
 let activeNpc=null,activeBuilding=null,toastTimer=null,questFilter='all',lastFrame=0,frame=0;
 function save(silent=false){
   try {
@@ -73,10 +137,210 @@ function interact(){let n=nearest();if(!n){toast('附近沒有可以互動的對
 function speak(text){if(!S.sound)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ac=new AC(),now=ac.currentTime;[0,.09,.18].forEach((t,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=430+(text.charCodeAt(i%Math.max(1,text.length))%13)*27;g.gain.setValueAtTime(.0001,now+t);g.gain.exponentialRampToValueAtTime(.045,now+t+.015);g.gain.exponentialRampToValueAtTime(.0001,now+t+.065);o.connect(g);g.connect(ac.destination);o.start(now+t);o.stop(now+t+.07)});setTimeout(()=>ac.close(),500)}catch{}}
 function openModal(html){$('#modalContent').innerHTML=html;$('#modal').classList.remove('hidden')}
 function closeModal(){$('#modal').classList.add('hidden');activeNpc=null;activeBuilding=null}
-function openNpc(id){activeNpc=id;const n=NPCS[id],aff=S.affinity[id]||0;openModal(`<div class="dialog-person"><div class="big-avatar">${n.emoji}</div><span class="ai-tag">${n.species}・好感度 ${aff}/100</span><h2>${n.name}</h2><p>${n.personality}</p><p id="npcSpeech" class="letter">${['嗨嗨！今天也來小鎮散步嗎？','很高興見到你！'][S.player.day%2]}</p><div class="dialog-options"><button data-talk="friendly">🌷 親切地打招呼</button><button data-talk="ask">💬 詢問小鎮消息</button><button data-talk="hobby">🎨 聊聊彼此興趣</button><button data-gift="1">🎁 送一份禮物</button></div><small class="muted">按下選項和居民互動，不需要打字。</small></div>`);speak('嗨嗨')}
-async function npcTalk(choice){let id=activeNpc;if(!id)return;const n=NPCS[id],gain={friendly:5,ask:3,hobby:6}[choice]||3;S.affinity[id]=Math.min(100,(S.affinity[id]||0)+gain);status(-3,0,5,0);timePass(1);log(`和${n.name}聊了聊天，好感度 +${gain}`);let speech='今天和你聊天好開心！下次也要再來找我玩喔！';try{speech=await MLL_AI.npcChat(id,choice,S.affinity[id],S.player.name)}catch(e){speech=choice==='ask'?'最近小鎮很熱鬧，大家都在準備季節活動呢！':'謝謝你來找我聊天！今天也要開開心心的喔！';toast(`AI 暫時無法連線，已使用居民備用對話。`)}$('#npcSpeech').textContent=speech;speak(speech);updateQuestProgress('talk');refreshAll();save(true)}
+
+function openNpc(id) {
+  activeNpc = id;
+
+  const n = NPCS[id];
+  const aff = S.affinity[id] || 0;
+  const meta = getNpcMeta(id);
+  const stage = npcStage(aff);
+
+  const todayVisited =
+    meta.last_interaction_day === S.player.day;
+
+  const greeting = todayVisited
+    ? `又見面了！今天已經和你聊過 ${meta.conversation_history.filter(x => x.day === S.player.day).length} 次了呢！`
+    : aff >= 80
+      ? `最喜歡和你相處了！今天也想和你分享很多事情！`
+      : aff >= 50
+        ? `嘿！你來啦！最近過得還好嗎？`
+        : aff >= 20
+          ? `看到你真開心！我們已經越來越熟悉了呢！`
+          : `嗨嗨！今天也來小鎮散步嗎？`;
+
+  const events = meta.unlocked_special_events || [];
+
+  openModal(`
+    <div class="dialog-person">
+      <div class="big-avatar">${n.emoji}</div>
+
+      <span class="ai-tag" id="npcRelation">
+        ${n.species}・${stage}
+      </span>
+
+      <h2>${n.name}</h2>
+
+      <p>${n.personality}</p>
+
+      <div class="affinity">
+        <i style="width:${aff}%"></i>
+      </div>
+
+      <p class="muted">
+        💗 好感度 ${aff}/100
+      </p>
+
+      <p class="letter" id="npcSpeech">
+        ${greeting}
+      </p>
+
+      <p class="muted" id="npcMemory">
+        已互動 ${meta.interaction_count} 次
+        ・已解鎖 ${events.length} 個特殊回憶
+      </p>
+
+      <div class="dialog-options">
+        <button data-talk="friendly">
+          🌷 親切地打招呼
+        </button>
+
+        <button data-talk="ask">
+          💬 詢問小鎮消息
+        </button>
+
+        <button data-talk="hobby">
+          🎨 聊聊彼此興趣
+        </button>
+
+        <button data-gift="1">
+          🎁 送一份禮物
+        </button>
+
+        ${
+          events.length
+            ? `<button data-npc-event="1">
+                💌 查看特殊回憶 (${events.length})
+              </button>`
+            : ''
+        }
+      </div>
+
+      <small class="muted">
+        按下選項和居民互動，不需要打字。
+      </small>
+    </div>
+  `);
+
+  speak('嗨嗨');
+}
+
+
+async function npcTalk(choice) {
+  const id = activeNpc;
+  if (!id) return;
+
+  const n = NPCS[id];
+  const gain = {
+    friendly: 5,
+    ask: 3,
+    hobby: 6
+  }[choice] || 3;
+
+  S.affinity[id] = Math.min(
+    100,
+    (S.affinity[id] || 0) + gain
+  );
+
+  status(-3, 0, 5, 0);
+  timePass(1);
+
+  let speech =
+    '今天和你聊天好開心！下次也要再來找我玩喔！';
+
+  try {
+    speech = await MLL_AI.npcChat(
+      id,
+      choice,
+      S.affinity[id],
+      S.player.name
+    );
+  } catch (e) {
+    speech = choice === 'ask'
+      ? '最近小鎮很熱鬧，大家都在準備季節活動呢！'
+      : '謝謝你來找我聊天！今天也要開開心心的喔！';
+
+    toast('AI 暫時無法連線，已使用居民備用對話。');
+  }
+
+  // 保存這次聊天內容
+  recordNpcConversation(id, choice, speech);
+
+  // 檢查是否達成新的關係階段
+  checkNpcMilestone(id);
+
+  log(`和${n.name}聊了聊天，好感度 +${gain}`);
+
+  const speechEl = $('#npcSpeech');
+  if (speechEl) speechEl.textContent = speech;
+
+  const relationEl = $('#npcRelation');
+  if (relationEl) {
+    relationEl.textContent =
+      `${n.species}・${npcStage(S.affinity[id])}`;
+  }
+
+  const memoryEl = $('#npcMemory');
+  if (memoryEl) {
+    const meta = getNpcMeta(id);
+    memoryEl.textContent =
+      `已互動 ${meta.interaction_count} 次・已解鎖 ${meta.unlocked_special_events.length} 個特殊回憶`;
+  }
+
+  speak(speech);
+
+  updateQuestProgress('talk');
+  refreshAll();
+  save(true);
+}
+
 function openGift(){let id=activeNpc,n=NPCS[id],items=Object.keys(ITEMS).filter(k=>(S.inventory[k]||0)>0);openModal(`<h2>送給${n.name}一份心意 🎁</h2><p class="muted">居民喜歡的禮物會增加更多好感度。</p><div class="dialog-options">${items.length?items.map(k=>`<button data-give="${k}">${ITEMS[k].emoji} ${ITEMS[k].name} ×${S.inventory[k]}</button>`).join(''):'<p>背包裡目前沒有可以送出的物品。</p>'}</div>`)}
-function giveGift(item){let id=activeNpc;if(!id||!S.inventory[item])return;S.inventory[item]--;let gain=NPCS[id].gifts.includes(item)?15:5;S.affinity[id]=Math.min(100,S.affinity[id]+gain);status(0,0,8,0);timePass(1);log(`送給${NPCS[id].name}${ITEMS[item].name}，好感度 +${gain}`);toast(NPCS[id].gifts.includes(item)?'🥰 對方超喜歡這份禮物！':'😊 居民收下了你的禮物。');closeModal();refreshAll();save(true)}
+
+function giveGift(item) {
+  const id = activeNpc;
+
+  if (!id || !S.inventory[item] || !ITEMS[item]) return;
+
+  const meta = getNpcMeta(id);
+  const liked = NPCS[id].gifts.includes(item);
+
+  S.inventory[item]--;
+
+  const gain = liked ? 15 : 5;
+
+  S.affinity[id] = Math.min(
+    100,
+    S.affinity[id] + gain
+  );
+
+  meta.gift_history.unshift({
+    item,
+    liked,
+    gain,
+    day: S.player.day,
+    time: new Date().toISOString()
+  });
+
+  meta.gift_history = meta.gift_history.slice(0, 30);
+
+  status(0, 0, 8, 0);
+  timePass(1);
+
+  checkNpcMilestone(id);
+
+  log(`送給${NPCS[id].name}${ITEMS[item].name}，好感度 +${gain}`);
+
+  toast(
+    liked
+      ? `🥰 ${NPCS[id].name}超喜歡這份禮物！好感度 +${gain}`
+      : `😊 ${NPCS[id].name}收下了禮物。好感度 +${gain}`
+  );
+
+  closeModal();
+  refreshAll();
+  save(true);
+}
+
 function openBuilding(b){activeBuilding=b;if(b.kind==='shop'){openModal(`<h2>🏪 陽光商店</h2><p class="muted">歡迎光臨！今天想帶什麼回家？</p><div class="dialog-options">${Object.entries(ITEMS).map(([id,it])=>`<button data-buy="${id}">${it.emoji} ${it.name}　$${it.price}</button>`).join('')}</div>`)}else{openModal(`<div class="big-avatar">${b.emoji}</div><h2>${b.name}</h2><p>${b.kind==='cafe'?'坐下來喝杯咖啡，讓自己放鬆一下吧。':b.kind==='home'?'歡迎回家！好好休息，補充能量。':'花園裡有好多漂亮的花朵。'}</p><div class="dialog-options">${b.kind==='garden'?'<button data-action="explore">🌼 在花園探索</button>':'<button data-action="rest">🛏️ 休息兩小時</button>'}${b.kind==='cafe'?'<button data-action="work">💼 在咖啡廳打工</button>':''}</div>`)} }
 function buy(id){let it=ITEMS[id];if(S.player.money<it.price){toast('生活幣不足！');return}S.player.money-=it.price;S.inventory[id]=(S.inventory[id]||0)+1;timePass(1);log(`購買${it.name}`);toast(`🛍️ 購買${it.name}成功！`);closeModal();refreshAll();save(true)}
 function action(type){let p=S.player;if(type==='rest'){status(35,-5,10,5);timePass(2);log('休息了兩小時，恢復精神。');toast('🛏️ 休息完成！')}if(type==='work'){if(p.energy<15){toast('體力不足，先休息一下吧！');return}let reward=60+Math.floor(Math.random()*41);p.money+=reward;p.exp+=10;status(-15,-10,-5,0);timePass(2);log(`打工賺取 ${reward} 生活幣。`);toast(`💰 打工完成，獲得 ${reward} 生活幣！`);levelUp()}if(type==='explore'){if(p.energy<10){toast('體力不足，無法探索。');return}let events=[['撿到了蘋果！','apple',1],['發現一朵小雛菊！','flower',1],['找到一個小錢包！',null,50],['今天沒有特別的發現。',null,0]],e=events[Math.floor(Math.random()*events.length)];if(e[1])S.inventory[e[1]]=(S.inventory[e[1]]||0)+e[2];else p.money+=e[2];status(-10,-8,5,0);timePass(1);log('在小鎮探索：'+e[0]);toast('🌳 '+e[0]);updateQuestProgress('explore')}refreshAll();closeModal();save(true)}
@@ -236,14 +500,77 @@ let near=nearest();if(near){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDa
 function animate(t){if(t-lastFrame>110){frame++;draw();lastFrame=t}requestAnimationFrame(animate)}
 function renderStats(){let p=S.player;$('#dayTime').textContent=`第 ${p.day} 天・${String(p.hour).padStart(2,'0')}:00` ;$('#coinTop').textContent=`◈ ${p.money}`;$('#sideName').textContent=p.name;$('#sideLevel').textContent=`Lv.${p.level} 新手居民`;$('#xpBar').style.width=`${p.exp/(p.level*100)*100}%` ;$('#xpText').textContent=`${p.exp} / ${p.level*100} EXP`;$('#datePill').textContent=`DAY ${String(p.day).padStart(2,'0')}`;$('#locationPill').textContent=p.location;$('#homeStats').innerHTML=[['⚡','體力',p.energy],['🍎','飢餓',p.hunger],['💗','心情',p.mood],['🌿','健康',p.health]].map(([ic,n,v])=>`<div class="stat-card"><small>${ic} ${n}</small><strong>${v}<small> / 100</small></strong><div class="meter"><i style="width:${v}%"></i></div></div>`).join('');$('#nearbyInfo').textContent=nearest()?`附近是${nearest().name}，按下互動就能打招呼！`:`你正站在${p.location}，四處看看也許會有新發現。`;$('#profileName').textContent=p.name;$('#profileLevel').textContent=`Lv.${p.level}・${p.exp} EXP`;$('#profileStats').innerHTML=`<p>◈ ${p.money} 生活幣</p><p>📅 第 ${p.day} 天</p><p>📍 ${p.location}</p>`;$('#nameInput').value=p.name;$('#profileStats').dataset.x='1';$('#profileStats').insertAdjacentHTML('beforeend','')}
 function renderQuests(){let qs=S.quests.filter(q=>questFilter==='all'||q.status===questFilter);$('#questList').innerHTML=qs.length?qs.map(q=>`<article class="quest-card"><span class="date-pill">${{available:'可接取',active:'進行中',completed:'已完成'}[q.status]||q.status}</span><h3>${esc(q.title)}</h3><p>${esc(q.story||q.goal)}</p><p><b>目標：</b>${esc(q.goal)}</p>${q.steps?.length?`<p>${q.steps.map(esc).join(' → ')}</p>`:''}<div class="reward">獎勵：◈ ${q.reward_money}　✦ ${q.reward_exp} EXP</div>${q.status==='available'?`<button class="soft-btn" data-accept="${q.id}">接取任務</button>`:''}${q.status==='active'?`<button class="primary-btn" data-complete="${q.id}">完成並評價</button>`:''}</article>`).join(''):'<div class="panel">目前沒有符合條件的任務。</div>';$('#homeQuests').innerHTML=S.quests.filter(q=>q.status!=='completed').slice(0,3).map(q=>`<div class="quest-mini"><span>${esc(q.title)}</span><small>${q.status==='active'?'進行中':'待接取'}</small></div>`).join('')||'<p class="muted">今天沒有待辦任務，享受悠閒時光吧！</p>'}
-function renderResidents(){$('#residentGrid').innerHTML=Object.entries(NPCS).map(([id,n])=>{let a=S.affinity[id]||0;return `<article class="resident-tile"><div class="resident-emoji">${n.emoji}</div><div style="flex:1"><h3>${n.name}</h3><small>${n.species}・好感度 ${a}/100</small><div class="affinity"><i style="width:${a}%"></i></div><button class="text-btn" data-resident="${id}">前往聊天 →</button></div></article>`}).join('')}
+
+function renderResidents() {
+  $('#residentGrid').innerHTML =
+    Object.entries(NPCS).map(([id, n]) => {
+      const a = S.affinity[id] || 0;
+      const meta = getNpcMeta(id);
+      const stage = npcStage(a);
+
+      return `
+        <article class="resident-tile">
+          <div class="resident-emoji">${n.emoji}</div>
+
+          <div style="flex:1">
+            <h3>${n.name}</h3>
+
+            <small>
+              ${n.species}・${stage}
+            </small>
+
+            <div class="affinity">
+              <i style="width:${a}%"></i>
+            </div>
+
+            <small>
+              💗 ${a}/100
+              ・聊天 ${meta.interaction_count} 次
+            </small>
+
+            <button class="text-btn" data-resident="${id}">
+              前往聊天 →
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
+}
+
 function renderBag(){$('#inventoryGrid').innerHTML=Object.entries(ITEMS).map(([id,it])=>`<div class="item-card"><div class="item-icon">${it.emoji}</div><b>${it.name}</b><small>持有 ${S.inventory[id]||0}</small>${it.type==='food'?`<button data-eat="${id}" ${!S.inventory[id]?'disabled':''}>使用</button>`:''}</div>`).join('');$('#bagCount').textContent=Object.values(S.inventory).reduce((a,b)=>a+b,0)+' 件';$('#shopList').innerHTML=Object.entries(ITEMS).map(([id,it])=>`<div class="quest-mini"><span>${it.emoji} ${it.name}　$${it.price}</span><button class="text-btn" data-buy="${id}">購買</button></div>`).join('')}
 function renderLog(){$('#gameLog').innerHTML=S.log.slice(0,15).map(l=>`<div class="log-row">DAY ${l.day}・${String(l.hour).padStart(2,'0')}:00　${esc(l.message)}</div>`).join('')}
 function refreshAll(){renderStats();renderQuests();renderResidents();renderBag();renderLog();draw()}
 function goto(page){$$('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${page}`));$$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='town')draw();window.scrollTo({top:0,behavior:'smooth'})}
 $$('.nav-btn').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.page)));$$('[data-goto]').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.goto)));
 $$('[data-move]').forEach(b=>b.addEventListener('click',()=>move(b.dataset.move)));$$('[data-action]').forEach(b=>b.addEventListener('click',()=>action(b.dataset.action)));$('#interactBtn').onclick=interact;$('#closeInteraction').onclick=()=>{$('#interactionPanel').innerHTML='<div class="panel-head"><h3>💬 小鎮互動</h3><button class="text-btn" id="closeInteraction">收起</button></div><p class="muted">靠近 NPC 或建築物後，這裡會出現互動內容。</p>';$('#closeInteraction').onclick=()=>{};};
-$('#modalClose').onclick=closeModal;$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});$('#modalContent').addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.talk)npcTalk(t.dataset.talk);if(t.dataset.gift)openGift();if(t.dataset.give)giveGift(t.dataset.give);if(t.dataset.buy)buy(t.dataset.buy);if(t.dataset.action)action(t.dataset.action)});
+$('#modalClose').onclick=closeModal;$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});$('#modalContent').addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.talk)npcTalk(t.dataset.talk);if(t.dataset.gift)openGift();if(t.dataset.give)giveGift(t.dataset.give);
+if (t.dataset.npcEvent && activeNpc) {
+  const id = activeNpc;
+  const n = NPCS[id];
+  const meta = getNpcMeta(id);
+
+  const memories = {
+    first_memory: '🌷 還記得我們第一次聊天嗎？那天開始，我就覺得你是個很棒的人。',
+    friend_memory: '💗 我們已經成為好朋友了！以後也要一起創造更多回憶。',
+    best_friend_memory: '⭐ 你是我最重要的朋友之一。謝謝你一直陪伴著我！'
+  };
+
+  openModal(`
+    <div class="big-avatar">${n.emoji}</div>
+    <h2>${n.name}的專屬回憶</h2>
+    ${
+      meta.unlocked_special_events.map(event =>
+        `<p class="letter">${memories[event]}</p>`
+      ).join('')
+    }
+    <button class="primary-btn full" id="backNpc">
+      💌 回到居民身邊
+    </button>
+  `);
+
+  $('#backNpc').onclick = () => openNpc(id);
+}
+if(t.dataset.buy)buy(t.dataset.buy);if(t.dataset.action)action(t.dataset.action)});
 $('#mainNav').addEventListener('click',()=>{});document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.accept)acceptQuest(Number(t.dataset.accept));if(t.dataset.complete){let q=S.quests.find(q=>q.id===Number(t.dataset.complete));if(q)completeQuest(q.id)}if(t.dataset.eat)eat(t.dataset.eat);if(t.dataset.resident){goto('town');let id=t.dataset.resident;S.player.x=NPCS[id].x+(NPCS[id].x<15?1:-1);S.player.y=NPCS[id].y;locate();draw();openNpc(id)}if(t.dataset.eventChoice)chooseEvent(Number(t.dataset.eventChoice))});
 $('#generateQuestBtn').onclick=generateQuest;$('#advisorBtn').onclick=askAdvisor;$('#eventBtn').onclick=newEvent;$$('.quest-tabs button').forEach(b=>b.onclick=()=>{$$('.quest-tabs button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');questFilter=b.dataset.filter;renderQuests()});$('#nameSave').onclick=()=>{S.player.name=$('#nameInput').value.trim()||'小星';refreshAll();save(true);toast('暱稱更新完成！')};$('#soundToggle').onclick=()=>{S.sound=!S.sound;$('#soundToggle').textContent=S.sound?'🔊':'🔇';toast(S.sound?'語音效果已開啟':'語音效果已關閉');save(true)};
 function saveFile(){save(true);let blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my_little_life_save.json';a.click();URL.revokeObjectURL(a.href)}$('#saveBtn').onclick=()=>save();$('#saveBtn2').onclick=()=>save();$('#exportSave').onclick=saveFile;$('#importSave').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!data.player||!data.inventory||!data.quests)throw Error();S=Object.assign(initial(),data);refreshAll();save(true);toast('存檔匯入成功！')}catch{toast('存檔格式不正確，無法匯入。')}};r.readAsText(f)};$('#resetGame').onclick=()=>{if(confirm('確定重新開始？目前瀏覽器存檔將被覆蓋。')){S=initial();refreshAll();save(true);goto('home');toast('已開始新的小鎮生活。')}};
