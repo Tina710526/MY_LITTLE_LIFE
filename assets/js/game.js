@@ -131,6 +131,171 @@ S.settings = Object.assign({
 }, S.settings || {});
 
 S.inventoryCapacity = Number(S.inventoryCapacity) || 30;
+// ===== MY LITTLE LIFE：第三階段探索系統 =====
+
+S.exploreScene = S.exploreScene || 'town';
+S.gatheredNodes = S.gatheredNodes || {};
+
+// 新增採集素材
+Object.assign(ITEMS, {
+  wood: { name: '森林木材', emoji: '🪵', type: 'material', price: 12 },
+  mushroom: { name: '森林蘑菇', emoji: '🍄', type: 'material', price: 18 },
+  berry: { name: '野生莓果', emoji: '🫐', type: 'food', price: 15, hunger: 8 },
+  shell: { name: '漂亮貝殼', emoji: '🐚', type: 'collectible', price: 25 },
+  daisy: { name: '星星小花', emoji: '🌸', type: 'gift', price: 30 },
+  pearl: { name: '閃亮珍珠', emoji: '🦪', type: 'collectible', price: 120 },
+  star_fragment: { name: '星星碎片', emoji: '🌟', type: 'collectible', price: 180 }
+});
+
+// 三個探索場景
+const SCENES = {
+  town: {
+    name: '夢想小鎮',
+    emoji: '🏡',
+    description: '回到熟悉的小鎮，和居民見面吧！',
+    start: [15, 10]
+  },
+  forest: {
+    name: '森林秘境',
+    emoji: '🌲',
+    description: '在森林裡尋找木材、蘑菇和莓果。',
+    start: [13, 8]
+  },
+  beach: {
+    name: '夢幻海岸',
+    emoji: '🏖️',
+    description: '沿著海岸散步，尋找貝殼與珍珠。',
+    start: [17, 8]
+  },
+  flower: {
+    name: '星星花田',
+    emoji: '🌷',
+    description: '在花田裡收集漂亮的小花與星星碎片。',
+    start: [14, 11]
+  }
+};
+
+// 採集點位置
+const SCENE_NODES = {
+  forest: [
+    { id: 'f1', x: 13, y: 7, emoji: '🪵', item: 'wood' },
+    { id: 'f2', x: 14, y: 11, emoji: '🍄', item: 'mushroom' },
+    { id: 'f3', x: 17, y: 11, emoji: '🫐', item: 'berry' },
+    { id: 'f4', x: 12, y: 12, emoji: '🌿', item: 'wood' },
+    { id: 'f5', x: 16, y: 12, emoji: '🍄', item: 'mushroom' }
+  ],
+  beach: [
+    { id: 'b1', x: 18, y: 8, emoji: '🐚', item: 'shell' },
+    { id: 'b2', x: 17, y: 7, emoji: '🐚', item: 'shell' },
+    { id: 'b3', x: 17, y: 11, emoji: '🫧', item: 'shell' },
+    { id: 'b4', x: 14, y: 11, emoji: '🐚', item: 'shell' },
+    { id: 'b5', x: 18, y: 12, emoji: '🫧', item: 'shell' }
+  ],
+  flower: [
+    { id: 'p1', x: 13, y: 12, emoji: '🌸', item: 'daisy' },
+    { id: 'p2', x: 14, y: 13, emoji: '🌷', item: 'daisy' },
+    { id: 'p3', x: 17, y: 12, emoji: '🌼', item: 'daisy' },
+    { id: 'p4', x: 18, y: 13, emoji: '🌸', item: 'daisy' },
+    { id: 'p5', x: 12, y: 8, emoji: '🌷', item: 'daisy' }
+  ]
+};
+
+// 遊戲時間與天氣
+function getDayPhase() {
+  const h = S.player.hour;
+  if (h < 6) return 'night';
+  if (h < 9) return 'morning';
+  if (h < 17) return 'day';
+  if (h < 19) return 'sunset';
+  return 'night';
+}
+
+function getWeather() {
+  return ['sunny', 'cloudy', 'rainy'][(S.player.day - 1) % 3];
+}
+
+function getWeatherLabel() {
+  return {
+    sunny: '☀️ 晴天',
+    cloudy: '☁️ 多雲',
+    rainy: '🌧️ 下雨'
+  }[getWeather()];
+}
+
+function getPhaseLabel() {
+  return {
+    morning: '🌅 早晨',
+    day: '☀️ 白天',
+    sunset: '🌇 黃昏',
+    night: '🌙 夜晚'
+  }[getDayPhase()];
+}
+
+// 切換場景
+function changeScene(id) {
+  if (!SCENES[id]) return;
+
+  S.exploreScene = id;
+
+  const scene = SCENES[id];
+  S.player.x = scene.start[0];
+  S.player.y = scene.start[1];
+  S.player.location = scene.name;
+
+  renderStats();
+  draw();
+  save(true);
+
+  toast(`${scene.emoji} 已抵達${scene.name}！`);
+}
+
+// 判斷採集點是否已經採過
+function isNodeGathered(node) {
+  const key = `${S.player.day}_${S.exploreScene}_${node.id}`;
+  return !!S.gatheredNodes[key];
+}
+
+// 採集素材
+function gatherResource(node) {
+  if (S.player.energy < 4) {
+    toast('體力不足，先休息一下吧！');
+    return;
+  }
+
+  const key = `${S.player.day}_${S.exploreScene}_${node.id}`;
+
+  if (S.gatheredNodes[key]) {
+    toast('這個地方已經採集過了，明天再來看看吧！');
+    return;
+  }
+
+  S.gatheredNodes[key] = true;
+
+  let item = node.item;
+  let amount = 1;
+
+  // 稀有掉落機率
+  const roll = Math.random();
+
+  if (roll < 0.08) {
+    item = S.exploreScene === 'beach'
+      ? 'pearl'
+      : 'star_fragment';
+    toast(`✨ 太幸運了！發現稀有物品：${ITEMS[item].name}！`);
+  } else {
+    toast(`${ITEMS[item].emoji} 採集成功！獲得 ${ITEMS[item].name}`);
+  }
+
+  S.inventory[item] = (S.inventory[item] || 0) + amount;
+
+  status(-4, 0, 3, 0);
+  timePass(1);
+
+  log(`在${SCENES[S.exploreScene].name}採集，獲得${ITEMS[item].name}。`);
+
+  refreshAll();
+  save(true);
+}
 S.schemaVersion = '2.0';
 
 
@@ -359,11 +524,84 @@ function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('sh
 function timePass(h=0){S.player.hour+=h;while(S.player.hour>=24){S.player.hour-=24;S.player.day++;S.player.energy=Math.min(100,S.player.energy+20);S.player.hunger=Math.max(0,S.player.hunger-10);log('新的一天開始了！體力恢復了一些。')}}
 function status(energy=0,hunger=0,mood=0,health=0){let p=S.player;p.energy=Math.max(0,Math.min(100,p.energy+energy));p.hunger=Math.max(0,Math.min(100,p.hunger+hunger));p.mood=Math.max(0,Math.min(100,p.mood+mood));p.health=Math.max(0,Math.min(100,p.health+health))}
 function levelUp(){while(S.player.exp>=S.player.level*100){S.player.exp-=S.player.level*100;S.player.level++;S.player.money+=100;toast(`🎉 升級啦！Lv.${S.player.level}，獲得 100 生活幣！`)}}
-function locate(){let p=S.player,x=p.x,y=p.y;if(y>=13&&x<=10)p.location='溫馨小屋';else if(y>=13&&x>=19)p.location='花園小屋';else if(x<=9&&y<=7)p.location='陽光商店';else if(x>=19&&y<=7)p.location='星星咖啡廳';else if(y>=12&&x>=10)p.location='森林公園';else p.location='中央廣場'}
+function locate() {
+  if (S.exploreScene && S.exploreScene !== 'town') {
+    S.player.location = SCENES[S.exploreScene].name;
+    return;
+  }
+
+  let p = S.player;
+  let x = p.x;
+  let y = p.y;
+
+  if (y >= 13 && x <= 10) p.location = '溫馨小屋';
+  else if (y >= 13 && x >= 19) p.location = '花園小屋';
+  else if (x <= 9 && y <= 7) p.location = '陽光商店';
+  else if (x >= 19 && y <= 7) p.location = '星星咖啡廳';
+  else if (y >= 12 && x >= 10) p.location = '森林公園';
+  else p.location = '中央廣場';
+}
 function blocked(x,y){if(x<0||y<0||x>=W||y>=H||[2,3,4].includes(map[y][x]))return true;return Object.values(NPCS).some(n=>n.x===x&&n.y===y)}
 function move(dir){const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[dir];if(!d)return;S.player.dir=dir;if(S.player.energy<1){toast('😵 體力不足，先休息一下吧！');return}let x=S.player.x+d[0],y=S.player.y+d[1];if(blocked(x,y)){toast('🚧 前方有障礙物！');return}S.player.x=x;S.player.y=y;S.player.steps++;status(-1,-1,0,0);locate();if(S.player.steps%18===0)timePass(1);render();save(true)}
-function nearest(){let p=S.player,arr=Object.entries(NPCS).map(([id,n])=>({type:'npc',id,name:n.name,d:Math.abs(p.x-n.x)+Math.abs(p.y-n.y),x:n.x,y:n.y}));BUILDINGS.forEach((b,i)=>arr.push({type:'building',id:i,name:b.name,d:Math.abs(p.x-b.front[0])+Math.abs(p.y-b.front[1]),x:b.front[0],y:b.front[1]}));return arr.filter(o=>o.d<=1).sort((a,b)=>a.d-b.d)[0]||null}
-function interact(){let n=nearest();if(!n){toast('附近沒有可以互動的對象，再靠近一點吧！');return}if(n.type==='npc')openNpc(n.id);else openBuilding(BUILDINGS[n.id])}
+function nearest() {
+  let p = S.player;
+
+  let arr = Object.entries(NPCS).map(([id, n]) => ({
+    type: 'npc',
+    id,
+    name: n.name,
+    d: Math.abs(p.x - n.x) + Math.abs(p.y - n.y),
+    x: n.x,
+    y: n.y
+  }));
+
+  BUILDINGS.forEach((b, i) => {
+    arr.push({
+      type: 'building',
+      id: i,
+      name: b.name,
+      d: Math.abs(p.x - b.front[0]) + Math.abs(p.y - b.front[1]),
+      x: b.front[0],
+      y: b.front[1]
+    });
+  });
+
+  // 加入目前場景的採集點
+  (SCENE_NODES[S.exploreScene] || []).forEach(node => {
+    if (!isNodeGathered(node)) {
+      arr.push({
+        type: 'resource',
+        id: node.id,
+        name: ITEMS[node.item].name,
+        node,
+        d: Math.abs(p.x - node.x) + Math.abs(p.y - node.y),
+        x: node.x,
+        y: node.y
+      });
+    }
+  });
+
+  return arr
+    .filter(o => o.d <= 1)
+    .sort((a, b) => a.d - b.d)[0] || null;
+}
+
+function interact() {
+  const n = nearest();
+
+  if (!n) {
+    toast('附近沒有可以互動的對象，再靠近一點吧！');
+    return;
+  }
+
+  if (n.type === 'npc') {
+    openNpc(n.id);
+  } else if (n.type === 'building') {
+    openBuilding(BUILDINGS[n.id]);
+  } else if (n.type === 'resource') {
+    gatherResource(n.node);
+  }
+}
 function speak(text){if(!S.sound)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ac=new AC(),now=ac.currentTime;[0,.09,.18].forEach((t,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=430+(text.charCodeAt(i%Math.max(1,text.length))%13)*27;g.gain.setValueAtTime(.0001,now+t);g.gain.exponentialRampToValueAtTime(.045,now+t+.015);g.gain.exponentialRampToValueAtTime(.0001,now+t+.065);o.connect(g);g.connect(ac.destination);o.start(now+t);o.stop(now+t+.07)});setTimeout(()=>ac.close(),500)}catch{}}
 function openModal(html){$('#modalContent').innerHTML=html;$('#modal').classList.remove('hidden')}
 function closeModal(){$('#modal').classList.add('hidden');activeNpc=null;activeBuilding=null}
@@ -1288,7 +1526,10 @@ if (t.dataset.claimNpcEvent && activeNpc) {
   claimNpcEvent(t.dataset.claimNpcEvent);
 }
 if(t.dataset.action)action(t.dataset.action)});
-$('#mainNav').addEventListener('click',()=>{});document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.buy)buy(t.dataset.buy);if(t.dataset.accept)acceptQuest(Number(t.dataset.accept));if(t.dataset.complete){let q=S.quests.find(q=>q.id===Number(t.dataset.complete));if(q)completeQuest(q.id)}if(t.dataset.eat)eat(t.dataset.eat);if(t.dataset.resident){goto('town');let id=t.dataset.resident;S.player.x=NPCS[id].x+(NPCS[id].x<15?1:-1);S.player.y=NPCS[id].y;locate();draw();openNpc(id)}if(t.dataset.eventChoice)chooseEvent(Number(t.dataset.eventChoice))});
+$('#mainNav').addEventListener('click',()=>{});document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.buy)buy(t.dataset.buy);if(t.dataset.buy)buy(t.dataset.buy);if(t.dataset.accept)acceptQuest(Number(t.dataset.accept));if(t.dataset.complete){let q=S.quests.find(q=>q.id===Number(t.dataset.complete));if(q)completeQuest(q.id)}if(t.dataset.eat)eat(t.dataset.eat);if(t.dataset.resident){goto('town');let id=t.dataset.resident;S.player.x=NPCS[id].x+(NPCS[id].x<15?1:-1);S.player.y=NPCS[id].y;locate();draw();openNpc(id)}if(t.dataset.eventChoice)chooseEvent(Number(t.dataset.eventChoice))});
+if (t.dataset.scene) {
+  changeScene(t.dataset.scene);
+}
 $('#generateQuestBtn').onclick=generateQuest;$('#advisorBtn').onclick=askAdvisor;$('#eventBtn').onclick=newEvent;$$('.quest-tabs button').forEach(b=>b.onclick=()=>{$$('.quest-tabs button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');questFilter=b.dataset.filter;renderQuests()});$('#nameSave').onclick=()=>{S.player.name=$('#nameInput').value.trim()||'小星';refreshAll();save(true);toast('暱稱更新完成！')};$('#soundToggle').onclick=()=>{S.sound=!S.sound;$('#soundToggle').textContent=S.sound?'🔊':'🔇';toast(S.sound?'語音效果已開啟':'語音效果已關閉');save(true)};
 function saveFile(){save(true);let blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my_little_life_save.json';a.click();URL.revokeObjectURL(a.href)}$('#saveBtn').onclick=()=>save();$('#saveBtn2').onclick=()=>save();$('#exportSave').onclick=saveFile;$('#importSave').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!data.player||!data.inventory||!data.quests)throw Error();S=Object.assign(initial(),data);refreshAll();save(true);toast('存檔匯入成功！')}catch{toast('存檔格式不正確，無法匯入。')}};r.readAsText(f)};$('#resetGame').onclick=()=>{if(confirm('確定重新開始？目前瀏覽器存檔將被覆蓋。')){S=initial();refreshAll();save(true);goto('home');toast('已開始新的小鎮生活。')}};
 $('#checkApi').onclick = async () => {
