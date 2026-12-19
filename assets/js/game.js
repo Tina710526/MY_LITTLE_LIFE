@@ -1526,7 +1526,7 @@ if (t.dataset.claimNpcEvent && activeNpc) {
   claimNpcEvent(t.dataset.claimNpcEvent);
 }
 if(t.dataset.action)action(t.dataset.action)});
-$('#mainNav').addEventListener('click',()=>{});document.addEventListener('click', e => {
+document.addEventListener('click', e => {
   let t = e.target.closest('button');
   if (!t) return;
 
