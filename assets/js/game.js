@@ -249,12 +249,47 @@ async function npcTalk(choice) {
     '今天和你聊天好開心！下次也要再來找我玩喔！';
 
   try {
-    speech = await MLL_AI.npcChat(
-      id,
-      choice,
-      S.affinity[id],
-      S.player.name
-    );
+   
+const meta = getNpcMeta(id);
+
+const previousConversations =
+  meta.conversation_history
+    .slice(0, 5)
+    .reverse()
+    .map(item => ({
+      day: item.day,
+      topic: item.choice,
+      reply: String(item.speech || '').slice(0, 120)
+    }));
+
+const previousGifts =
+  meta.gift_history
+    .slice(0, 5)
+    .map(item => ({
+      item: ITEMS[item.item]?.name || item.item,
+      liked: item.liked,
+      day: item.day
+    }));
+
+const daysSinceLastVisit =
+  meta.last_interaction_day
+    ? Math.max(0, S.player.day - meta.last_interaction_day)
+    : S.player.day;
+
+speech = await MLL_AI.npcChat(
+  id,
+  choice,
+  S.affinity[id],
+  S.player.name,
+  {
+    stage: npcStage(S.affinity[id]),
+    interaction_count: meta.interaction_count,
+    previous_conversations: previousConversations,
+    previous_gifts: previousGifts,
+    days_since_last_visit: daysSinceLastVisit
+  }
+);
+
   } catch (e) {
     speech = choice === 'ask'
       ? '最近小鎮很熱鬧，大家都在準備季節活動呢！'
