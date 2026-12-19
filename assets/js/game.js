@@ -357,6 +357,7 @@ function giveGift(item) {
   });
 
   meta.gift_history = meta.gift_history.slice(0, 30);
+  meta.last_interaction_day = S.player.day;
 
   status(0, 0, 8, 0);
   timePass(1);
