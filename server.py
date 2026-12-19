@@ -112,12 +112,94 @@ def ask_ai(prompt: str, json_mode: bool = False):
 
 
 def make_prompt(action: str, c: dict):
+    
     if action == "npc_chat":
-        npc = NPCS.get(str(c.get("npc_id", "momo")), NPCS["momo"])
-        choices = {"friendly":"親切地打招呼", "ask":"詢問最近的小鎮消息", "hobby":"聊聊彼此的興趣"}
-        choice = choices.get(str(c.get("choice", "friendly")), choices["friendly"])
-        prompt = f"扮演居民：{npc['name']}（{npc['species']}）。個性：{npc['personality']}；語氣：{npc['style']}。玩家：{str(c.get('player_name','小星'))[:30]}；好感度：{safe_int(c.get('relationship',0),0,0,100)}。玩家選擇：{choice}。請回覆自然對話，最多 80 個中文字，不要要求玩家打字。"
+        npc = NPCS.get(
+            str(c.get("npc_id", "momo")),
+            NPCS["momo"]
+        )
+
+        choices = {
+            "friendly": "親切地打招呼",
+            "ask": "詢問最近的小鎮消息",
+            "hobby": "聊聊彼此的興趣"
+        }
+
+        choice = choices.get(
+            str(c.get("choice", "friendly")),
+            choices["friendly"]
+        )
+
+        memory = c.get("memory", {})
+        if not isinstance(memory, dict):
+            memory = {}
+
+        conversations = memory.get(
+            "previous_conversations", []
+        )
+        gifts = memory.get("previous_gifts", [])
+
+        if not isinstance(conversations, list):
+            conversations = []
+
+        if not isinstance(gifts, list):
+            gifts = []
+
+        memory_data = {
+            "relationship_stage": str(
+                memory.get("stage", "初次認識")
+            )[:30],
+            "interaction_count": safe_int(
+                memory.get("interaction_count", 0),
+                0, 0, 10000
+            ),
+            "days_since_last_visit": safe_int(
+                memory.get("days_since_last_visit", 0),
+                0, 0, 3650
+            ),
+            "previous_conversations": conversations[:5],
+            "previous_gifts": gifts[:5]
+        }
+
+        memory_text = json.dumps(
+            memory_data,
+            ensure_ascii=False
+        )[:2500]
+
+        prompt = f"""
+你現在要扮演生活模擬遊戲中的居民。
+
+居民名稱：{npc['name']}
+居民種類：{npc['species']}
+居民個性：{npc['personality']}
+說話風格：{npc['style']}
+
+玩家名稱：{str(c.get('player_name', '小星'))[:30]}
+目前好感度：{safe_int(c.get('relationship', 0), 0, 0, 100)}/100
+
+玩家這次選擇：{choice}
+
+以下是居民與玩家過去的互動記憶：
+{memory_text}
+
+請依照以下規則進行對話：
+
+1. 必須符合居民自己的個性和說話風格。
+2. 可以自然提起以前聊過的事情。
+3. 如果玩家曾送過禮物，可以記得禮物並作出符合喜好的反應。
+4. 好感度越高，語氣可以越親近，但不要突然變得過度親密。
+5. 如果玩家很久沒有來，可以自然表達想念或驚喜。
+6. 不要假裝發生過記憶中沒有的事情。
+7. 不要每次都使用相同的開場白。
+8. 不要向玩家詢問需要打字回答的問題，請使用自然的對話方式。
+9. 不要直接向玩家展示內部記憶資料。
+10. 請使用繁體中文，像真實遊戲居民一樣自然聊天。
+
+請直接輸出居民說的話，最多 100 個中文字。
+不要輸出分析、標題或 JSON。
+"""
         return prompt, False
+
     if action == "generate_task":
         prompt = f"為生活模擬遊戲產生繁體中文任務。玩家等級 {safe_int(c.get('level',1),1,1,99)}、生活幣 {safe_int(c.get('money',120),120,0,100000)}、體力 {safe_int(c.get('energy',80),80,0,100)}、任務類型 {str(c.get('category','隨機'))[:30]}。輸出 JSON：{{\"title\":\"\",\"story\":\"\",\"goal\":\"\",\"steps\":[\"\",\"\",\"\"],\"knowledge\":\"\",\"reward_money\":20,\"reward_exp\":10,\"difficulty\":\"初級\"}}。獎勵金額 0 到 100，不可要求危險行為或超出玩家預算的花費。"
         return prompt, True
