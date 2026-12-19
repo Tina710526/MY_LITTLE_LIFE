@@ -1434,17 +1434,45 @@ function draw() {
     ctx.lineTo(x + w + 9, y + 12);
     ctx.stroke();
 
-    // 屋頂窗戶
-    ctx.fillStyle = '#fff0cf';
-    ctx.beginPath();
-    ctx.arc(x + w / 2, y + 2, 5, 0, Math.PI * 2);
-    ctx.fill();
+    // 屋頂窗戶：夜晚亮起暖黃色燈光
+const isNight = getDayPhase() === 'night';
+
+ctx.save();
+
+if (isNight) {
+  ctx.shadowColor = '#ffd66e';
+  ctx.shadowBlur = 18;
+}
+
+ctx.fillStyle = isNight ? '#ffe08a' : '#fff0cf';
+ctx.beginPath();
+ctx.arc(x + w / 2, y + 2, 5, 0, Math.PI * 2);
+ctx.fill();
+
+ctx.restore();
 
     // 左右窗戶
     const winY = y + h * .43;
 
-    [x + w * .2, x + w * .8].forEach(wx => {
-      roundedRect(wx - 7, winY - 7, 14, 16, 3, '#a9d7dc');
+   [x + w * .2, x + w * .8].forEach(wx => {
+  // 夜晚窗戶暖光
+  ctx.save();
+
+  if (isNight) {
+    ctx.shadowColor = '#ffd36b';
+    ctx.shadowBlur = 20;
+  }
+
+  roundedRect(
+    wx - 7,
+    winY - 7,
+    14,
+    16,
+    3,
+    isNight ? '#ffdc86' : '#a9d7dc'
+  );
+
+  ctx.restore();
       ctx.strokeStyle = '#fff8e8';
       ctx.lineWidth = 2;
       ctx.beginPath();
